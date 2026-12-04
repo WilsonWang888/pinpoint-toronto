@@ -9,7 +9,7 @@ Toronto. The closer you are, the more points you get: up to 100 a round,
 ## Features
 
 - **Daily puzzle**: five rounds, new at midnight Toronto time, curated schedule for the first month
-- **~310 places**, of which ~160 well-known ones are used for daily puzzles (the rest are in Practice/Explore), with coordinates from Wikipedia/Wikidata/OpenStreetMap, park outlines, and ~160 Creative Commons photo clues
+- **~315 places**: daily puzzles use all 64 neighbourhoods plus hand-picked well-known landmarks, parks, cross streets and eats & drinks (famous, historic or trendy spots); the rest are in Practice/Explore. Coordinates from Wikipedia/Wikidata/OpenStreetMap, park outlines, and ~160 Creative Commons photo clues
 - **Scoring** by distance, with full points anywhere inside a park or neighbourhood outline (highlighted on the reveal)
 - **Results**: title tiers, share text with a link and Open Graph card, "Today's map" of all answers
 - **Practice mode** by category, with or without photos, plus "retry missed"
@@ -95,23 +95,25 @@ after launch, lock in upcoming days with `npm run schedule <start> <days>`.
 
 ## Scoring
 
-`score = 100 × e^(−d / 1200 m)`. For parks and well-known neighbourhoods, `d`
+`score = 100 × e^(−d / 1200 m)`. For parks and neighbourhoods, `d`
 is the distance to the edge of the outline (0 inside it, or within 40 m of the
 edge). For other places it's the distance to the point, minus the place's
-`radiusM` (neighbourhoods without an outline).
+`radiusM`.
 
 ## Well-known places
 
-`content/tiers.json` marks the places used in daily puzzles (tier 1). They
-were picked by hand, using Wikipedia page views as a guide for anything with an
-article. Everything else is tier 2: still in Practice ("Include deep cuts")
+`content/tiers.json` marks the places used in daily puzzles (tier 1). All
+neighbourhoods are in (obscure ones are fine there). Landmarks, parks and cross
+streets were picked by hand with Wikipedia page views as a guide; eats & drinks
+were picked for familiarity: famous, historic, or trendy spots. Everything else is tier 2: still in Practice ("Include deep cuts")
 and Explore. Change `DAILY_MAX_TIER` in `src/lib/config.ts` to let them back
 into daily puzzles.
 
 Neighbourhood outlines live in `content/neighbourhood-shapes.txt`: City of
 Toronto neighbourhood boundaries where they match the everyday name,
 OpenStreetMap boundaries, or outlines built from bounding streets (corners are
-OSM street intersections) or a corridor along the main street. Tune `SCORE_DECAY_M` in
+OSM street intersections) or a corridor along the main street. Neighbourhoods without one get a circle of
+their `radius_m`. Tune `SCORE_DECAY_M` in
 `src/lib/config.ts`.
 
 ## Adding or fixing places

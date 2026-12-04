@@ -48,6 +48,18 @@ export function commonsThumb(file, width = 960, originalWidth = Infinity) {
   return `https://thumb.wikimedia.org/wikipedia/commons/thumb/${path}/${width}px-${encodeURIComponent(name)}${suffix}`;
 }
 
+/** A 32-sided polygon approximating a circle (GeoJSON ring of [lng, lat]). */
+function circle(lat, lng, radiusM, sides = 32) {
+  const ring = [];
+  for (let i = 0; i <= sides; i++) {
+    const a = (2 * Math.PI * i) / sides;
+    const dLat = (radiusM * Math.cos(a)) / 111320;
+    const dLng = (radiusM * Math.sin(a)) / (111320 * Math.cos((lat * Math.PI) / 180));
+    ring.push([+(lng + dLng).toFixed(5), +(lat + dLat).toFixed(5)]);
+  }
+  return [[ring]];
+}
+
 const places = [];
 const missing = [];
 for (const category of CATEGORIES) {
@@ -62,7 +74,9 @@ for (const category of CATEGORIES) {
     const place = { id, name, category, lat: r.lat, lng: r.lng, blurb };
     if (source.startsWith("a:")) place.address = source.slice(2);
     if (Number(radius) > 0) place.radiusM = Number(radius);
-    const shape = r.shape ?? neighbourhoodShapes[id];
+    let shape = r.shape ?? neighbourhoodShapes[id];
+    // Neighbourhoods are areas: give ones without an outline a circle of their radius.
+    if (!shape && category === "neighbourhood" && Number(radius) > 0) shape = circle(r.lat, r.lng, Number(radius));
     if (shape) {
       place.shape = shape;
       delete place.radiusM;
