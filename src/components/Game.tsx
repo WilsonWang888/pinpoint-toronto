@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CATEGORY_LABELS } from "@/lib/config";
 import { earnedBadges } from "@/lib/badges";
 import { syncDay } from "@/lib/backend";
+import { loadDev, randomPuzzle, saveDevResults, useDev } from "@/lib/dev";
 import { puzzleFor } from "@/lib/daily";
 import { scoreGuess, totalScore } from "@/lib/scoring";
 import { useSettings } from "@/lib/settings";
@@ -19,7 +20,13 @@ type Phase = "guessing" | "revealed" | "done";
 
 export default function Game() {
   const today = useToday();
-  const puzzle = useMemo(() => (today ? puzzleFor(today) : null), [today]);
+  const dev = useDev();
+  const devOn = dev.enabled;
+  const devSeed = dev.seed;
+  const puzzle = useMemo(
+    () => (today ? (devOn ? randomPuzzle(today, devSeed) : puzzleFor(today)) : null),
+    [today, devOn, devSeed],
+  );
   const { settings } = useSettings();
 
   const [results, setResults] = useState<RoundResult[]>([]);
@@ -32,13 +39,15 @@ export default function Game() {
   useEffect(() => {
     if (!puzzle) return;
     const state = loadState();
-    const saved = state.days[puzzle.dateKey];
+    const devState = loadDev();
+    const saved = devState.enabled ? devState.results : state.days[puzzle.dateKey]?.results;
+    const results = saved ?? [];
     /* eslint-disable react-hooks/set-state-in-effect -- hydrating from localStorage */
     if (!state.seenTutorial) setShowTutorial(true);
-    if (saved) {
-      setResults(saved.results);
-      setPhase(saved.completed ? "done" : "guessing");
-    }
+    setResults(results);
+    setPhase(results.length >= puzzle.places.length ? "done" : "guessing");
+    setIsRecord(false);
+    setNewBadges([]);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [puzzle]);
 
@@ -52,13 +61,18 @@ export default function Game() {
     const result = scoreGuess(place, guess);
     const next = [...results, result];
     const completed = next.length === puzzle.places.length;
+    setResults(next);
+    setPhase("revealed");
+    playSfx(revealSfx(result.score), settings.sound);
+    if (devOn) {
+      // Sandbox: doesn't touch history, badges or leaderboards.
+      saveDevResults(next);
+      return;
+    }
     const prevBest = bestScore(loadState());
     const state = updateState((s) => {
       s.days[puzzle.dateKey] = { dateKey: puzzle.dateKey, results: next, total: totalScore(next), completed };
     });
-    setResults(next);
-    setPhase("revealed");
-    playSfx(revealSfx(result.score), settings.sound);
     if (completed) {
       setIsRecord(prevBest !== null && totalScore(next) > prevBest);
       const earned = earnedBadges(state, puzzle.dateKey);
@@ -96,6 +110,7 @@ export default function Game() {
         isRecord={isRecord}
         newBadges={newBadges}
         isToday={today === puzzle.dateKey}
+        dev={devOn}
       />
     );
   }
@@ -103,10 +118,10 @@ export default function Game() {
   return (
     <>
       <RoundView
-        key={`${puzzle.dateKey}:${roundIdx}`}
+        key={`${puzzle.dateKey}:${devSeed}:${roundIdx}`}
         place={place}
         left={`Round ${roundIdx + 1}/${puzzle.places.length} · ${CATEGORY_LABELS[place.category]}`}
-        right={`#${puzzle.number} · ${totalScore(results)} pts`}
+        right={`${devOn ? "DEV" : `#${puzzle.number}`} · ${totalScore(results)} pts`}
         result={phase === "revealed" ? results[results.length - 1] : null}
         onSubmit={submit}
         onNext={nextRound}

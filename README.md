@@ -29,6 +29,14 @@ npm run dev      # http://localhost:3000
 
 In development, add `?date=YYYY-MM-DD` to `/play` to try another day's puzzle.
 
+**Dev toggle (temporary):** in `npm run dev` there's a *Dev* switch in the
+top-right corner. Turning it on gives today a random set of places (🎲 rerolls)
+and resets today's results; turning it off goes back to the real puzzle, also
+with today's results reset. Dev-mode games are kept separately and don't count
+toward stats, streaks, badges or leaderboards. It's hidden in production builds
+unless `NEXT_PUBLIC_DEV_TOOLS=1`. Remove `src/components/DevToggle.tsx` and
+`src/lib/dev.ts` when you no longer need it.
+
 | Script                 | What it does                                          |
 | ---------------------- | ----------------------------------------------------- |
 | `npm run dev`          | Dev server                                            |

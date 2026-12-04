@@ -4,20 +4,22 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { badgeById } from "@/lib/badges";
 import { puzzleNumberFor } from "@/lib/daily";
+import { useDev } from "@/lib/dev";
 import { averageScore, currentStreak, loadState } from "@/lib/storage";
 import { useToday } from "@/lib/useToday";
 import Countdown from "./Countdown";
 
 export default function HomeStats() {
   const today = useToday();
+  const dev = useDev();
   const [stats, setStats] = useState<{ streak: number; avg: number | null; done: boolean; badge?: string } | null>(null);
 
   useEffect(() => {
     if (!today) return;
     const s = loadState();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrating from localStorage
-    setStats({ streak: currentStreak(s, today), avg: averageScore(s), done: !!s.days[today]?.completed, badge: s.featuredBadge });
-  }, [today]);
+    setStats({ streak: currentStreak(s, today), avg: averageScore(s), done: dev.enabled ? dev.results.length >= 5 : !!s.days[today]?.completed, badge: s.featuredBadge });
+  }, [today, dev]);
 
   const badge = stats?.badge ? badgeById(stats.badge) : undefined;
 

@@ -17,9 +17,11 @@ interface Props {
   isRecord: boolean;
   newBadges: string[];
   isToday: boolean;
+  /** Random dev-mode puzzle: not saved to history or shareable. */
+  dev?: boolean;
 }
 
-export default function Results({ puzzle, results, isRecord, newBadges, isToday }: Props) {
+export default function Results({ puzzle, results, isRecord, newBadges, isToday, dev }: Props) {
   const [copied, setCopied] = useState(false);
   const [showMap, setShowMap] = useState(false);
   const total = totalScore(results);
@@ -40,7 +42,7 @@ export default function Results({ puzzle, results, isRecord, newBadges, isToday 
 
   return (
     <section className="panel results">
-      <p className="eyebrow">Pinpoint Toronto #{puzzle.number}</p>
+      <p className="eyebrow">{dev ? "Dev mode · random places" : `Pinpoint Toronto #${puzzle.number}`}</p>
       <h1 className="score-big">
         {total}
         <span>/{MAX_DAILY_SCORE}</span>
@@ -69,7 +71,7 @@ export default function Results({ puzzle, results, isRecord, newBadges, isToday 
         ))}
       </ol>
       <div className="row-center">
-        <button className="btn" onClick={share}>
+        <button className="btn" onClick={share} disabled={dev}>
           {copied ? "Copied!" : "Share result"}
         </button>
         <button className="btn btn--ghost" onClick={() => setShowMap((v) => !v)}>
