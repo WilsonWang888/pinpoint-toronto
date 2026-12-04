@@ -18,6 +18,7 @@ import {
   TORONTO_BOUNDS,
   TORONTO_MAX_BOUNDS,
 } from "@/lib/config";
+import { applyMapTheme } from "@/lib/mapTheme";
 import { useSettings } from "@/lib/settings";
 import type { LatLng, Polygon } from "@/lib/types";
 
@@ -102,6 +103,7 @@ function MapInner({ markers = [], lines = [], shapes = [], fitTo, onPick, showLa
     m.addControl(new NavigationControl({ showCompass: false }), "top-right");
 
     m.on("load", () => {
+      applyMapTheme(m, dark);
       if (HIDE_MAP_LABELS && !showLabels) {
         for (const layer of m.getStyle().layers ?? []) {
           if (layer.type === "symbol") m.setLayoutProperty(layer.id, "visibility", "none");
