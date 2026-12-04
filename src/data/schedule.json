@@ -7,213 +7,199 @@
     "yonge-dundas"
   ],
   "2026-12-04": [
-    "summerhill",
-    "bata-shoe-museum",
-    "kew-gardens",
-    "hodo-kwaja",
-    "eglinton-kennedy"
+    "financial-district",
+    "eaton-centre",
+    "hto-park",
+    "the-rex",
+    "yonge-lawrence"
   ],
   "2026-12-05": [
-    "guildwood",
+    "roncesvalles",
     "harbourfront-centre",
-    "morningside-park",
-    "seven-lives",
-    "yonge-davisville"
+    "evergreen-brick-works",
+    "horseshoe-tavern",
+    "danforth-broadview"
   ],
   "2026-12-06": [
-    "davisville",
-    "reference-library",
-    "tommy-thompson-park",
-    "el-mocambo",
-    "queen-woodbine"
+    "the-annex",
+    "princes-gates",
+    "sunnybrook-park",
+    "grossmans",
+    "yonge-sheppard"
   ],
   "2026-12-07": [
-    "long-branch",
-    "gibraltar-point-lighthouse",
-    "thomson-memorial",
-    "balzacs-distillery",
-    "danforth-coxwell"
+    "yonge-eglinton-area",
+    "queens-park",
+    "kew-gardens",
+    "cafe-diplomatico",
+    "bay-queen"
   ],
   "2026-12-08": [
-    "roncesvalles",
-    "church-of-the-holy-trinity",
-    "edwards-gardens",
-    "frans",
-    "bay-bloor"
-  ],
-  "2026-12-09": [
-    "the-annex",
-    "st-james-cathedral",
-    "david-balfour",
-    "lahore-tikka-house",
-    "queen-broadview"
-  ],
-  "2026-12-10": [
-    "cityplace",
-    "eaton-centre",
-    "withrow-park",
-    "el-trompo",
-    "church-wellesley-x"
-  ],
-  "2026-12-11": [
-    "mimico",
-    "scarborough-civic-centre",
-    "evergreen-brick-works",
-    "cherry-bomb",
-    "king-dufferin"
-  ],
-  "2026-12-12": [
     "the-junction",
-    "gooderham-building",
+    "toronto-islands-ferry",
     "riverdale-farm",
-    "rol-san",
+    "bellwoods-brewery",
     "queen-spadina"
   ],
-  "2026-12-13": [
+  "2026-12-09": [
     "liberty-village",
+    "massey-hall",
+    "bluffers-park",
+    "lakeview",
+    "college-bathurst"
+  ],
+  "2026-12-10": [
+    "greektown",
+    "roy-thomson-hall",
+    "allan-gardens",
+    "bang-bang",
+    "bloor-christie"
+  ],
+  "2026-12-11": [
+    "bloor-west-village",
     "toronto-zoo",
-    "guild-park",
-    "pancho-bakery",
-    "yonge-finch"
+    "christie-pits",
+    "gladstone-house",
+    "queen-yonge"
+  ],
+  "2026-12-12": [
+    "distillery-district",
+    "union-station",
+    "tommy-thompson-park",
+    "el-mocambo",
+    "college-ossington"
+  ],
+  "2026-12-13": [
+    "church-wellesley",
+    "the-ex",
+    "humber-bay-park",
+    "mill-street",
+    "college-spadina"
   ],
   "2026-12-14": [
-    "greektown",
-    "bmo-field",
+    "riverdale",
+    "sankofa-square",
+    "mount-pleasant-cemetery",
+    "sneaky-dees",
+    "front-yonge"
+  ],
+  "2026-12-15": [
+    "entertainment-district",
+    "bata-shoe-museum",
+    "downsview-park",
+    "frans",
+    "university-queen"
+  ],
+  "2026-12-16": [
+    "little-portugal",
+    "royal-york",
+    "trillium-park",
+    "drake-hotel",
+    "bloor-ossington"
+  ],
+  "2026-12-17": [
+    "regent-park",
+    "rom",
+    "queens-park-park",
+    "black-bull",
+    "bay-bloor"
+  ],
+  "2026-12-18": [
+    "little-jamaica",
+    "first-canadian-place",
+    "berczy-park",
+    "wheat-sheaf",
+    "bloor-bathurst"
+  ],
+  "2026-12-19": [
+    "chinatown",
+    "reference-library",
     "high-park",
+    "lahore-tikka-house",
+    "queen-leslie"
+  ],
+  "2026-12-20": [
+    "leslieville",
+    "maple-leaf-gardens",
+    "dufferin-grove",
+    "king-noodle",
+    "queen-broadview"
+  ],
+  "2026-12-21": [
+    "forest-hill",
+    "rogers-centre",
+    "sunnyside-beach",
+    "uncle-tetsu",
+    "church-wellesley-x"
+  ],
+  "2026-12-22": [
+    "yorkville",
+    "hockey-hall-of-fame",
+    "edwards-gardens",
+    "steam-whistle",
+    "queen-dufferin"
+  ],
+  "2026-12-23": [
+    "cabbagetown",
+    "city-hall",
+    "cherry-beach",
+    "canoe",
+    "yonge-bloor"
+  ],
+  "2026-12-24": [
+    "koreatown",
+    "ontario-place",
+    "hanlans-point",
+    "terroni",
+    "yonge-finch"
+  ],
+  "2026-12-25": [
+    "little-india",
+    "university-college",
+    "woodbine-beach",
+    "banh-mi-boys",
+    "yonge-st-clair"
+  ],
+  "2026-12-26": [
+    "leaside",
+    "scotiabank-arena",
+    "centre-island",
     "amsterdam-brewhouse",
     "king-spadina"
   ],
-  "2026-12-15": [
-    "forest-hill",
-    "university-college",
-    "sunnyside-beach",
-    "square-boy",
-    "front-yonge"
-  ],
-  "2026-12-16": [
-    "corktown",
-    "union-station",
-    "st-james-park",
-    "cafe-polonez",
-    "eglinton-bathurst"
-  ],
-  "2026-12-17": [
-    "corso-italia",
-    "campbell-house",
-    "dufferin-grove",
-    "dominion-on-queen",
-    "bay-queen"
-  ],
-  "2026-12-18": [
-    "church-wellesley",
-    "brookfield-place",
-    "sunnybrook-park",
-    "gladstone-house",
-    "bloor-islington"
-  ],
-  "2026-12-19": [
-    "st-lawrence",
-    "casa-loma",
-    "earl-bales-park",
-    "pai",
-    "bloor-bathurst"
-  ],
-  "2026-12-20": [
-    "upper-beaches",
+  "2026-12-27": [
+    "parkdale",
     "ripleys-aquarium",
-    "hto-park",
-    "athens-pastries",
-    "st-clair-bathurst"
-  ],
-  "2026-12-21": [
-    "willowdale",
-    "maple-leaf-gardens",
-    "sorauren-park",
-    "grossmans",
-    "gerrard-broadview"
-  ],
-  "2026-12-22": [
-    "financial-district",
-    "ontario-place",
-    "queens-park-park",
-    "mothers-dumplings",
+    "riverdale-park-east",
+    "lees-palace",
     "yonge-eglinton"
   ],
-  "2026-12-23": [
-    "bloor-west-village",
-    "td-centre",
-    "marie-curtis",
-    "wheat-sheaf",
-    "lakeshore-kipling"
-  ],
-  "2026-12-24": [
-    "bayview-village",
-    "queens-park",
-    "clarence-square",
-    "betty-s",
-    "dundas-dufferin"
-  ],
-  "2026-12-25": [
-    "wychwood",
-    "osgoode-hall",
-    "james-gardens",
-    "alo",
-    "danforth-victoria-park"
-  ],
-  "2026-12-26": [
-    "don-mills",
-    "city-hall",
-    "ramsden-park",
-    "sanagans",
-    "bloor-dundas-west"
-  ],
-  "2026-12-27": [
-    "little-portugal",
-    "coca-cola-coliseum",
-    "berczy-park",
-    "pho-hung",
-    "bloor-jane"
-  ],
   "2026-12-28": [
-    "distillery-district",
-    "varsity-stadium",
-    "downsview-park",
-    "bang-bang",
-    "danforth-pape"
-  ],
-  "2026-12-29": [
-    "harbord-village",
-    "mel-lastman-square",
-    "cherry-beach",
-    "jumbo-empanadas",
+    "rosedale",
+    "st-lawrence-market",
+    "grange-park",
+    "pai",
     "king-bay"
   ],
-  "2026-12-30": [
-    "junction-triangle",
-    "royal-alex",
-    "humber-bay-park",
+  "2026-12-29": [
+    "west-queen-west",
+    "fort-york",
+    "toronto-music-garden",
     "real-sports",
-    "eglinton-bayview"
+    "danforth-pape"
+  ],
+  "2026-12-30": [
+    "the-beaches",
+    "aga-khan-museum",
+    "corktown-common",
+    "pizzeria-libretto",
+    "dundas-spadina"
   ],
   "2026-12-31": [
-    "chinatown",
-    "ago",
-    "bluffers-park",
-    "canoe",
-    "dundas-keele"
-  ],
-  "2027-01-01": [
-    "agincourt",
-    "toronto-necropolis",
-    "colonel-sam-smith",
-    "king-noodle",
-    "college-bathurst"
-  ],
-  "2027-01-02": [
-    "leslieville",
-    "black-creek",
-    "centennial-park",
-    "swatow",
-    "bloor-ossington"
+    "harbourfront",
+    "bmo-field",
+    "sugar-beach",
+    "senator",
+    "dundas-ossington"
   ]
 }

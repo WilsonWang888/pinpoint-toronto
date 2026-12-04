@@ -1,4 +1,4 @@
-import { MAX_ROUND_SCORE, SCORE_DECAY_M } from "./config";
+import { MAX_ROUND_SCORE, SCORE_DECAY_M, SHAPE_TOLERANCE_M } from "./config";
 import { distanceToShapesM, haversineM } from "./geo";
 import type { LatLng, Place, RoundResult } from "./types";
 
@@ -14,7 +14,8 @@ export function scoreForDistance(distanceM: number, radiusM = 0): number {
  */
 export function scoreGuess(place: Place, guess: LatLng): RoundResult {
   if (place.shape?.length) {
-    const distanceM = distanceToShapesM(guess, place.shape);
+    const raw = distanceToShapesM(guess, place.shape);
+    const distanceM = raw <= SHAPE_TOLERANCE_M ? 0 : raw;
     return { placeId: place.id, guess, distanceM, score: scoreForDistance(distanceM) };
   }
   const distanceM = haversineM(place, guess);

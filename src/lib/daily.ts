@@ -1,4 +1,4 @@
-import { GAME_TIMEZONE, LAUNCH_DATE_KEY, ROUND_ORDER } from "./config";
+import { DAILY_MAX_TIER, GAME_TIMEZONE, LAUNCH_DATE_KEY, ROUND_ORDER } from "./config";
 import { hashString, mulberry32 } from "./random";
 import type { Category, DailyPuzzle, Place } from "./types";
 import { PLACES, placeById } from "@/data/places";
@@ -66,8 +66,11 @@ export function shuffled<T>(items: T[], seed: string): T[] {
   return a;
 }
 
-const pool = (category: Category) =>
-  PLACES.filter((p) => p.category === category).sort((a, b) => a.id.localeCompare(b.id));
+/** Places eligible for daily puzzles in a category (well-known ones for now). */
+export const dailyPool = (category: Category) =>
+  PLACES.filter((p) => p.category === category && (p.tier ?? 2) <= DAILY_MAX_TIER).sort((a, b) =>
+    a.id.localeCompare(b.id),
+  );
 
 /**
  * The automatic pick for a category on a given day. Each category is a deck:
@@ -77,7 +80,7 @@ const pool = (category: Category) =>
  * the schedule (npm run schedule) before adding content after launch.
  */
 export function autoPick(category: Category, dateKey: string): Place {
-  const deck = pool(category);
+  const deck = dailyPool(category);
   if (deck.length === 0) throw new Error(`No places in category "${category}"`);
   const day = Math.max(0, puzzleNumberFor(dateKey) - 1);
   const cycle = Math.floor(day / deck.length);

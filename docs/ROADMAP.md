@@ -33,7 +33,8 @@
 - [ ] Deploy (Vercel) and custom domain, *skipped for now*
 
 ## Next up (ideas)
-- Neighbourhood outlines (the City's 158 official neighbourhoods don't match everyday names, so this needs hand-drawn shapes)
+- Outlines for the remaining (tier 2) neighbourhoods
+- Revisit difficulty: let some deep cuts back into daily puzzles, or mix one hard round a day
 - More places in the inner suburbs (Scarborough, Etobicoke, North York), especially eats
 - Re-check eats & drinks for closures every few months
 - Photos for intersections and eats (own photos, or Commons uploads)

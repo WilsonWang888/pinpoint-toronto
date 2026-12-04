@@ -23,7 +23,10 @@ export default function Credits() {
           Locations come from <a href="https://www.wikipedia.org/">Wikipedia</a>,{" "}
           <a href="https://www.wikidata.org/">Wikidata</a> (CC0) and OpenStreetMap via{" "}
           <a href="https://nominatim.org/">Nominatim</a> and the <a href="https://wiki.openstreetmap.org/wiki/API_v0.6">OSM API</a>.
-          Park outlines are from OpenStreetMap.
+          Park outlines are from OpenStreetMap. Neighbourhood outlines are based on{" "}
+          <a href="https://open.toronto.ca/dataset/neighbourhoods/">City of Toronto neighbourhoods</a> (contains
+          information licensed under the Open Government Licence – Toronto), OpenStreetMap boundaries, and
+          outlines drawn along each area&apos;s main streets.
         </p>
         <h2>Photos</h2>
         <p>

@@ -36,6 +36,12 @@ export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "";
 /** Absolute site URL, used in share links and Open Graph tags. */
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
+/** Only places at or below this tier appear in daily puzzles (see Place.tier). */
+export const DAILY_MAX_TIER = 1;
+
+/** Guesses this close to the edge of an outline still count as inside. */
+export const SHAPE_TOLERANCE_M = 40;
+
 export const MAX_ROUND_SCORE = 100;
 export const MAX_DAILY_SCORE = MAX_ROUND_SCORE * ROUND_ORDER.length;
 

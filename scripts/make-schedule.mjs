@@ -1,6 +1,7 @@
 // Fills src/data/schedule.json with hand-checkable picks for upcoming days.
 //   node scripts/make-schedule.mjs [startDate] [days]
 // Existing entries are kept, so it's safe to re-run. Rules:
+//  - only well-known places (tier 1)
 //  - no place repeats within the schedule
 //  - photo places first (they make better clues)
 //  - no two answers on the same day within 400 m of each other
@@ -28,7 +29,7 @@ const decks = Object.fromEntries(
   ORDER.map((c) => [
     c,
     places
-      .filter((p) => p.category === c && !used.has(p.id))
+      .filter((p) => p.category === c && p.tier === 1 && !used.has(p.id))
       .map((p) => ({ p, k: (p.image ? 0 : 1) + rand() }))
       .sort((a, b) => a.k - b.k)
       .map((x) => x.p),

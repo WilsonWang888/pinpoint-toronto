@@ -33,6 +33,10 @@ describe("scoreGuess with an outline", () => {
     expect(r.distanceM).toBe(0);
     expect(r.score).toBe(100);
   });
+  it("counts a guess just outside the edge as inside", () => {
+    // ~25 m north of the top edge
+    expect(scoreGuess(park, { lat: 43.65523, lng: -79.4 }).score).toBe(100);
+  });
   it("measures from the edge, not the centre", () => {
     // 0.001° lat ≈ 111 m north of the top edge.
     const r = scoreGuess(park, { lat: 43.656, lng: -79.4 });

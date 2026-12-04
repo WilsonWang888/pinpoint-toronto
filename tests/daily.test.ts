@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ROUND_ORDER } from "@/lib/config";
-import { addDays, autoPick, dateKeyFor, msUntilNextPuzzle, puzzleFor, puzzleNumberFor } from "@/lib/daily";
+import { addDays, autoPick, dailyPool, dateKeyFor, msUntilNextPuzzle, puzzleFor, puzzleNumberFor } from "@/lib/daily";
 import { PLACES } from "@/data/places";
 import { SCHEDULE } from "@/data/schedule";
 
@@ -25,9 +25,14 @@ describe("daily puzzle", () => {
   });
   it("never repeats a place within a category until the deck runs out", () => {
     for (const cat of ROUND_ORDER) {
-      const n = PLACES.filter((p) => p.category === cat).length;
+      const n = dailyPool(cat).length;
       const ids = Array.from({ length: n }, (_, i) => autoPick(cat, addDays("2026-12-03", i)).id);
       expect(new Set(ids).size).toBe(n);
+    }
+  });
+  it("only uses well-known places in daily puzzles", () => {
+    for (let i = 0; i < 400; i++) {
+      for (const p of puzzleFor(addDays("2026-12-03", i)).places) expect(p.tier, p.id).toBe(1);
     }
   });
   it("uses the schedule when a day has one", () => {
@@ -51,6 +56,16 @@ describe("places data", () => {
   it("has at least 50 places in every category", () => {
     for (const cat of ROUND_ORDER) {
       expect(PLACES.filter((p) => p.category === cat).length, cat).toBeGreaterThanOrEqual(50);
+    }
+  });
+  it("has at least 25 well-known places in every category", () => {
+    for (const cat of ROUND_ORDER) expect(dailyPool(cat).length, cat).toBeGreaterThanOrEqual(25);
+  });
+  it("outlines every well-known neighbourhood, with its point inside or near it", async () => {
+    const { distanceToShapesM } = await import("@/lib/geo");
+    for (const p of PLACES.filter((x) => x.category === "neighbourhood" && x.tier === 1)) {
+      expect(p.shape, p.id).toBeTruthy();
+      expect(distanceToShapesM(p, p.shape!), p.id).toBeLessThan(300);
     }
   });
   it("credits every photo", () => {

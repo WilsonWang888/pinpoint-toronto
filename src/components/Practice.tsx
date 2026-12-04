@@ -24,6 +24,7 @@ export default function Practice() {
   const { settings } = useSettings();
   const [cats, setCats] = useState<Category[]>([...ROUND_ORDER]);
   const [photos, setPhotos] = useState<PhotoFilter>("any");
+  const [wellKnown, setWellKnown] = useState(true);
   const [current, setCurrent] = useState<Place | null>(null);
   const [result, setResult] = useState<RoundResult | null>(null);
   const [history, setHistory] = useState<RoundResult[]>([]);
@@ -33,6 +34,7 @@ export default function Practice() {
   const pool = PLACES.filter(
     (p) =>
       cats.includes(p.category) &&
+      (!wellKnown || p.tier === 1) &&
       (photos === "any" || (photos === "with" ? !!p.image : !p.image)),
   );
   const avg = history.length ? Math.round(history.reduce((s, r) => s + r.score, 0) / history.length) : null;
@@ -112,6 +114,14 @@ export default function Practice() {
             {f === "any" ? "All places" : f === "with" ? "With photos" : "Without photos"}
           </button>
         ))}
+      </div>
+      <div className="chips" role="group" aria-label="Difficulty">
+        <button className={`chip ${wellKnown ? "chip--on" : ""}`} aria-pressed={wellKnown} onClick={() => setWellKnown(true)}>
+          Well-known places
+        </button>
+        <button className={`chip ${!wellKnown ? "chip--on" : ""}`} aria-pressed={!wellKnown} onClick={() => setWellKnown(false)}>
+          Include deep cuts
+        </button>
       </div>
       <p className="muted">{pool.length} places</p>
       <button className="btn btn--big" disabled={!pool.length} onClick={() => start(false)}>

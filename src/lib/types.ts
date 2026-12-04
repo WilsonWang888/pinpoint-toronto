@@ -37,10 +37,15 @@ export interface Place extends LatLng {
    * (neighbourhoods) so a guess anywhere inside counts.
    */
   radiusM?: number;
-  /** Outline of the place (parks). A guess inside scores full points. */
+  /** Outline of the place (parks, neighbourhoods). A guess inside scores full points. */
   shape?: Polygon[];
   image?: PlaceImage;
   links?: { label: string; url: string }[];
+  /**
+   * How well known the place is: 1 = well known (eligible for the daily
+   * puzzle), 2 = deeper cut (practice and explore only, for now).
+   */
+  tier?: 1 | 2;
   /** Where the coordinates came from (wikipedia, wikidata, osm, overpass, manual). */
   source?: string;
   /** Coordinates have been checked against a map or an authoritative source. */
