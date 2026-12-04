@@ -17,8 +17,13 @@ describe("share codes", () => {
   });
   it("builds share text with squares and a link", () => {
     const t = shareText(3, [r(90), r(50), r(10), r(100), r(0)]);
-    expect(t).toContain("Pinpoint Toronto #3: 250/500");
+    expect(t).toContain("I just got 250/500 on the Pinpoint Toronto game! (#3)");
     expect(t).toContain("🟩🟨🟥🟩🟥");
     expect(t).toMatch(/\/r\/3-90-50-10-100-0$/);
+  });
+  it("links sample puzzles to the home page", () => {
+    const t = shareText(-4, [r(10)], "Sample 26");
+    expect(t).toContain("(Sample 26)");
+    expect(t).not.toContain("/r/");
   });
 });

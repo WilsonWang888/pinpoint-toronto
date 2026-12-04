@@ -36,6 +36,12 @@ export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "";
 /** Absolute site URL, used in share links and Open Graph tags. */
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
+/**
+ * The archive also offers this many sample puzzles from before launch, so
+ * there's something to play while the real archive builds up. Set to 0 later.
+ */
+export const ARCHIVE_SAMPLE_DAYS = 30;
+
 /** Only places at or below this tier appear in daily puzzles (see Place.tier). */
 export const DAILY_MAX_TIER = 1;
 

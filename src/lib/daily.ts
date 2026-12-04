@@ -1,4 +1,4 @@
-import { DAILY_MAX_TIER, GAME_TIMEZONE, LAUNCH_DATE_KEY, ROUND_ORDER } from "./config";
+import { ARCHIVE_SAMPLE_DAYS, DAILY_MAX_TIER, GAME_TIMEZONE, LAUNCH_DATE_KEY, ROUND_ORDER } from "./config";
 import { hashString, mulberry32 } from "./random";
 import type { Category, DailyPuzzle, Place } from "./types";
 import { PLACES, placeById } from "@/data/places";
@@ -47,6 +47,36 @@ export function puzzleNumberFor(dateKey: string): number {
 
 export const dateKeyForPuzzle = (n: number) => addDays(LAUNCH_DATE_KEY, n - 1);
 
+/** First date the archive offers (sample puzzles start before launch). */
+export const ARCHIVE_START = addDays(LAUNCH_DATE_KEY, -ARCHIVE_SAMPLE_DAYS);
+
+/** Pre-launch sample puzzle? (Shown as "Sample N" instead of "#N".) */
+export const isSample = (dateKey: string) => puzzleNumberFor(dateKey) < 1;
+
+/** "#12", or "Sample 7" for a pre-launch sample. */
+export function puzzleLabel(dateKey: string): string {
+  const n = puzzleNumberFor(dateKey);
+  return n >= 1 ? `#${n}` : `Sample ${n + ARCHIVE_SAMPLE_DAYS}`;
+}
+
+/** Dates in the archive before today, newest first. */
+export function archiveDates(todayKey: string): string[] {
+  const out: string[] = [];
+  for (let k = addDays(todayKey, -1); k >= ARCHIVE_START; k = addDays(k, -1)) out.push(k);
+  return out;
+}
+
+/** "Thu, Dec 3, 2026" */
+export function formatDateKey(dateKey: string): string {
+  return new Date(`${dateKey}T12:00:00Z`).toLocaleDateString("en-CA", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 /** Milliseconds until the next puzzle (midnight Toronto time). */
 export function msUntilNextPuzzle(now: Date): number {
   const { hour, minute, second } = torontoParts(now);
@@ -82,9 +112,11 @@ export const dailyPool = (category: Category) =>
 export function autoPick(category: Category, dateKey: string): Place {
   const deck = dailyPool(category);
   if (deck.length === 0) throw new Error(`No places in category "${category}"`);
-  const day = Math.max(0, puzzleNumberFor(dateKey) - 1);
+  // Days before launch (archive samples) are negative and get their own decks.
+  const day = puzzleNumberFor(dateKey) - 1;
   const cycle = Math.floor(day / deck.length);
-  return shuffled(deck, `pinpoint-toronto:${category}:${cycle}`)[day % deck.length];
+  const idx = ((day % deck.length) + deck.length) % deck.length;
+  return shuffled(deck, `pinpoint-toronto:${category}:${cycle}`)[idx];
 }
 
 /** Uses the curated SCHEDULE for the date when there is one, else the deck. */

@@ -5,13 +5,13 @@ import { CATEGORY_LABELS } from "@/lib/config";
 import { earnedBadges } from "@/lib/badges";
 import { syncDay } from "@/lib/backend";
 import { loadDev, randomPuzzle, saveDevResults, useDev } from "@/lib/dev";
-import { puzzleFor } from "@/lib/daily";
+import { puzzleFor, puzzleLabel } from "@/lib/daily";
 import { scoreGuess, totalScore } from "@/lib/scoring";
 import { useSettings } from "@/lib/settings";
 import { playSfx, revealSfx } from "@/lib/sound";
 import { bestScore, loadState, updateState } from "@/lib/storage";
 import type { LatLng, RoundResult } from "@/lib/types";
-import { useToday } from "@/lib/useToday";
+import { usePlayDate } from "@/lib/useToday";
 import HowToPlay from "./HowToPlay";
 import Results from "./Results";
 import RoundView from "./RoundView";
@@ -19,13 +19,15 @@ import RoundView from "./RoundView";
 type Phase = "guessing" | "revealed" | "done";
 
 export default function Game() {
-  const today = useToday();
+  const { today, date } = usePlayDate();
   const dev = useDev();
-  const devOn = dev.enabled;
+  const isArchive = !!date && !!today && date !== today;
+  // Dev mode only randomizes today's puzzle; archive days play as normal.
+  const devOn = dev.enabled && !isArchive;
   const devSeed = dev.seed;
   const puzzle = useMemo(
-    () => (today ? (devOn ? randomPuzzle(today, devSeed) : puzzleFor(today)) : null),
-    [today, devOn, devSeed],
+    () => (date ? (devOn ? randomPuzzle(date, devSeed) : puzzleFor(date)) : null),
+    [date, devOn, devSeed],
   );
   const { settings } = useSettings();
 
@@ -40,7 +42,7 @@ export default function Game() {
     if (!puzzle) return;
     const state = loadState();
     const devState = loadDev();
-    const saved = devState.enabled ? devState.results : state.days[puzzle.dateKey]?.results;
+    const saved = devOn ? devState.results : state.days[puzzle.dateKey]?.results;
     const results = saved ?? [];
     /* eslint-disable react-hooks/set-state-in-effect -- hydrating from localStorage */
     if (!state.seenTutorial) setShowTutorial(true);
@@ -49,6 +51,8 @@ export default function Game() {
     setIsRecord(false);
     setNewBadges([]);
     /* eslint-enable react-hooks/set-state-in-effect */
+    // devOn only changes together with puzzle.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [puzzle]);
 
   if (!puzzle) return <div className="map map--loading">Loading today&apos;s puzzle…</div>;
@@ -71,7 +75,13 @@ export default function Game() {
     }
     const prevBest = bestScore(loadState());
     const state = updateState((s) => {
-      s.days[puzzle.dateKey] = { dateKey: puzzle.dateKey, results: next, total: totalScore(next), completed };
+      s.days[puzzle.dateKey] = {
+        dateKey: puzzle.dateKey,
+        results: next,
+        total: totalScore(next),
+        completed,
+        ...(isArchive ? { archived: true } : {}),
+      };
     });
     if (completed) {
       setIsRecord(prevBest !== null && totalScore(next) > prevBest);
@@ -82,7 +92,8 @@ export default function Game() {
       updateState((s) => {
         s.announcedBadges = [...earned];
       });
-      void syncDay(state.days[puzzle.dateKey]);
+      // Friends leaderboards are for the day's own puzzle only.
+      if (!isArchive) void syncDay(state.days[puzzle.dateKey]);
     }
   }
 
@@ -110,6 +121,7 @@ export default function Game() {
         isRecord={isRecord}
         newBadges={newBadges}
         isToday={today === puzzle.dateKey}
+        today={today}
         dev={devOn}
       />
     );
@@ -121,7 +133,7 @@ export default function Game() {
         key={`${puzzle.dateKey}:${devSeed}:${roundIdx}`}
         place={place}
         left={`Round ${roundIdx + 1}/${puzzle.places.length} · ${CATEGORY_LABELS[place.category]}`}
-        right={`${devOn ? "DEV" : `#${puzzle.number}`} · ${totalScore(results)} pts`}
+        right={`${devOn ? "DEV" : puzzleLabel(puzzle.dateKey)}${isArchive ? " · archive" : ""} · ${totalScore(results)} pts`}
         result={phase === "revealed" ? results[results.length - 1] : null}
         onSubmit={submit}
         onNext={nextRound}

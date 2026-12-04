@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CATEGORY_LABELS, MAX_DAILY_SCORE } from "@/lib/config";
 import { formatDistance } from "@/lib/geo";
 import { scoreEmoji, titleForScore, totalScore } from "@/lib/scoring";
+import { addDays, ARCHIVE_START, formatDateKey, puzzleLabel } from "@/lib/daily";
 import { shareText } from "@/lib/share";
 import type { DailyPuzzle, RoundResult } from "@/lib/types";
 import { badgeById } from "@/lib/badges";
@@ -17,32 +18,44 @@ interface Props {
   isRecord: boolean;
   newBadges: string[];
   isToday: boolean;
+  /** Today's date key, for previous/next-day links. */
+  today?: string | null;
   /** Random dev-mode puzzle: not saved to history or shareable. */
   dev?: boolean;
 }
 
-export default function Results({ puzzle, results, isRecord, newBadges, isToday, dev }: Props) {
+export default function Results({ puzzle, results, isRecord, newBadges, isToday, today, dev }: Props) {
   const [copied, setCopied] = useState(false);
   const [showMap, setShowMap] = useState(false);
   const total = totalScore(results);
 
+  const label = puzzleLabel(puzzle.dateKey);
+  const prevDay = addDays(puzzle.dateKey, -1);
+  const nextDay = addDays(puzzle.dateKey, 1);
+
   async function share() {
-    const text = shareText(puzzle.number, results);
+    const text = shareText(puzzle.number, results, label);
     try {
-      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-        await navigator.share({ text });
-      } else {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-      }
+      await navigator.clipboard.writeText(text);
     } catch {
-      /* cancelled or unavailable */
+      // Older browsers / insecure contexts: fall back to a hidden textarea.
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
     }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
   }
 
   return (
     <section className="panel results">
-      <p className="eyebrow">{dev ? "Dev mode · random places" : `Pinpoint Toronto #${puzzle.number}`}</p>
+      <p className="eyebrow">
+        {dev ? "Dev mode · random places" : `Pinpoint Toronto ${label}`}
+        {!dev && !isToday && ` · ${formatDateKey(puzzle.dateKey)}`}
+      </p>
       <h1 className="score-big">
         {total}
         <span>/{MAX_DAILY_SCORE}</span>
@@ -72,7 +85,7 @@ export default function Results({ puzzle, results, isRecord, newBadges, isToday,
       </ol>
       <div className="row-center">
         <button className="btn" onClick={share} disabled={dev}>
-          {copied ? "Copied!" : "Share result"}
+          {copied ? "Copied to clipboard!" : "Share result"}
         </button>
         <button className="btn btn--ghost" onClick={() => setShowMap((v) => !v)}>
           {showMap ? "Hide map" : "Today's map"}
@@ -84,7 +97,21 @@ export default function Results({ puzzle, results, isRecord, newBadges, isToday,
           Next puzzle in <Countdown />
         </p>
       )}
+      {!dev && today && (
+        <nav className="row-center day-nav" aria-label="Other days">
+          {prevDay >= ARCHIVE_START && (
+            <Link href={`/play?date=${prevDay}`} className="btn btn--ghost">◀ Previous day</Link>
+          )}
+          {!isToday && nextDay < today && (
+            <Link href={`/play?date=${nextDay}`} className="btn btn--ghost">Next day ▶</Link>
+          )}
+          {!isToday && (
+            <Link href="/play" className="btn btn--ghost">Back to today</Link>
+          )}
+        </nav>
+      )}
       <nav className="row-center">
+        <Link href="/archive" className="link">Archive</Link>
         <Link href="/practice" className="link">Practice</Link>
         <Link href="/friends" className="link">Friends</Link>
         <Link href="/" className="link">Home</Link>

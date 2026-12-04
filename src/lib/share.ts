@@ -15,7 +15,15 @@ export function decodeResult(code: string): { number: number; scores: number[] }
   return { number, scores };
 }
 
-export function shareText(number: number, results: RoundResult[]): string {
+/**
+ * Clipboard message, e.g.
+ *   I just got 312/500 on the Pinpoint Toronto game! (#12)
+ *   🟩🟨🟥🟩🟨
+ *   https://…/r/12-…
+ * Sample (pre-launch) puzzles link to the home page.
+ */
+export function shareText(number: number, results: RoundResult[], label = `#${number}`): string {
   const squares = results.map((r) => scoreEmoji(r.score)).join("");
-  return `Pinpoint Toronto #${number}: ${totalScore(results)}/${MAX_DAILY_SCORE}\n${squares}\n${SITE_URL}/r/${encodeResult(number, results)}`;
+  const link = number >= 1 ? `${SITE_URL}/r/${encodeResult(number, results)}` : SITE_URL;
+  return `I just got ${totalScore(results)}/${MAX_DAILY_SCORE} on the Pinpoint Toronto game! (${label})\n${squares}\n${link}`;
 }

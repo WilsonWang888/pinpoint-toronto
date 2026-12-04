@@ -7,6 +7,8 @@ export interface DayRecord {
   results: RoundResult[];
   total: number;
   completed: boolean;
+  /** Played from the archive (after its day). Counts toward the average, not streaks. */
+  archived?: boolean;
 }
 
 export interface SavedState {
@@ -60,9 +62,10 @@ function prevDateKey(key: string): string {
 
 /** Consecutive completed days ending today (or yesterday, if today isn't played yet). */
 export function currentStreak(state: SavedState, todayKey: string): number {
-  let key = state.days[todayKey]?.completed ? todayKey : prevDateKey(todayKey);
+  const onTime = (k: string) => state.days[k]?.completed && !state.days[k]?.archived;
+  let key = onTime(todayKey) ? todayKey : prevDateKey(todayKey);
   let streak = 0;
-  while (state.days[key]?.completed) {
+  while (onTime(key)) {
     streak++;
     key = prevDateKey(key);
   }
@@ -71,7 +74,7 @@ export function currentStreak(state: SavedState, todayKey: string): number {
 
 export function longestStreak(state: SavedState): number {
   const keys = Object.values(state.days)
-    .filter((d) => d.completed)
+    .filter((d) => d.completed && !d.archived)
     .map((d) => d.dateKey)
     .sort();
   let best = 0;

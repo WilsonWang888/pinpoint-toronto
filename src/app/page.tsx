@@ -11,6 +11,7 @@ export default function Home() {
         <p className="tagline">Five places. One map. How well do you know the 6ix?</p>
         <HomeStats />
         <nav className="home-nav" aria-label="More">
+          <Link href="/archive">📅 Archive</Link>
           <Link href="/practice">🎯 Practice</Link>
           <Link href="/explore">🗺️ Explore</Link>
           <Link href="/friends">👥 Friends</Link>
