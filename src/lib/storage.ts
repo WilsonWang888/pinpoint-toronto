@@ -11,6 +11,12 @@ export interface DayRecord {
 
 export interface SavedState {
   days: Record<string, DayRecord>;
+  /** Badge shown next to your name. */
+  featuredBadge?: string;
+  /** Has seen the how-to-play screen. */
+  seenTutorial?: boolean;
+  /** Earned badges already announced. */
+  announcedBadges?: string[];
 }
 
 const empty = (): SavedState => ({ days: {} });
@@ -25,14 +31,25 @@ export function loadState(): SavedState {
   }
 }
 
-export function saveDay(record: DayRecord): void {
+export function saveState(state: SavedState): void {
   try {
-    const state = loadState();
-    state.days[record.dateKey] = record;
     window.localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
     /* ignore */
   }
+}
+
+export function updateState(fn: (s: SavedState) => void): SavedState {
+  const s = loadState();
+  fn(s);
+  saveState(s);
+  return s;
+}
+
+export function saveDay(record: DayRecord): void {
+  updateState((s) => {
+    s.days[record.dateKey] = record;
+  });
 }
 
 function prevDateKey(key: string): string {
@@ -52,8 +69,29 @@ export function currentStreak(state: SavedState, todayKey: string): number {
   return streak;
 }
 
+export function longestStreak(state: SavedState): number {
+  const keys = Object.values(state.days)
+    .filter((d) => d.completed)
+    .map((d) => d.dateKey)
+    .sort();
+  let best = 0;
+  let run = 0;
+  let prev = "";
+  for (const k of keys) {
+    run = prev && prevDateKey(k) === prev ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = k;
+  }
+  return best;
+}
+
 export function averageScore(state: SavedState): number | null {
   const done = Object.values(state.days).filter((d) => d.completed);
   if (done.length === 0) return null;
   return Math.round(done.reduce((s, d) => s + d.total, 0) / done.length);
+}
+
+export function bestScore(state: SavedState): number | null {
+  const done = Object.values(state.days).filter((d) => d.completed);
+  return done.length ? Math.max(...done.map((d) => d.total)) : null;
 }

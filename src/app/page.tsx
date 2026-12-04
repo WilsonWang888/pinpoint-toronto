@@ -1,3 +1,4 @@
+import Link from "next/link";
 import HomeStats from "@/components/HomeStats";
 
 export default function Home() {
@@ -9,11 +10,13 @@ export default function Home() {
         </h1>
         <p className="tagline">Five places. One map. How well do you know the 6ix?</p>
         <HomeStats />
-        <ul className="rules">
-          <li>Each day: a neighbourhood, a landmark, a park, a place to eat, and a cross street.</li>
-          <li>Tap the map where you think it is. Closer means more points, up to 100 a round.</li>
-          <li>A new puzzle drops at midnight Toronto time.</li>
-        </ul>
+        <nav className="home-nav" aria-label="More">
+          <Link href="/practice">🎯 Practice</Link>
+          <Link href="/explore">🗺️ Explore</Link>
+          <Link href="/friends">👥 Friends</Link>
+          <Link href="/profile">🏅 Stats &amp; badges</Link>
+          <Link href="/settings">⚙️ Settings</Link>
+        </nav>
       </div>
     </main>
   );

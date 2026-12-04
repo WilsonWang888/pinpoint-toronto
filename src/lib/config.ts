@@ -22,6 +22,20 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   intersection: "Cross Street",
 };
 
+export const CATEGORY_COLORS: Record<Category, string> = {
+  neighbourhood: "#7c3aed",
+  landmark: "#da291c",
+  park: "#15803d",
+  eats: "#d97706",
+  intersection: "#0369a1",
+};
+
+export const SITE_NAME = "Pinpoint Toronto";
+/** Public contact address shown on the site. Leave empty to hide. */
+export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "";
+/** Absolute site URL, used in share links and Open Graph tags. */
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
 export const MAX_ROUND_SCORE = 100;
 export const MAX_DAILY_SCORE = MAX_ROUND_SCORE * ROUND_ORDER.length;
 
@@ -49,6 +63,9 @@ export const TORONTO_CENTER: [number, number] = [-79.3832, 43.6532];
 export const MAP_STYLE_URL =
   process.env.NEXT_PUBLIC_MAP_STYLE_URL ??
   "https://tiles.openfreemap.org/styles/positron";
+
+export const MAP_STYLE_URL_DARK =
+  process.env.NEXT_PUBLIC_MAP_STYLE_URL_DARK ?? "https://tiles.openfreemap.org/styles/dark";
 
 /** Hide street/place labels so the map doesn't give answers away. */
 export const HIDE_MAP_LABELS = true;

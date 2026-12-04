@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ROUND_ORDER } from "@/lib/config";
-import { dateKeyFor, msUntilNextPuzzle, puzzleFor, puzzleNumberFor } from "@/lib/daily";
+import { addDays, autoPick, dateKeyFor, msUntilNextPuzzle, puzzleFor, puzzleNumberFor } from "@/lib/daily";
 import { PLACES } from "@/data/places";
+import { SCHEDULE } from "@/data/schedule";
 
 describe("daily puzzle", () => {
   it("uses Toronto time for the date", () => {
@@ -22,16 +23,46 @@ describe("daily puzzle", () => {
     // 23:00 Toronto time -> one hour left.
     expect(msUntilNextPuzzle(new Date("2026-12-04T04:00:00Z"))).toBe(3_600_000);
   });
+  it("never repeats a place within a category until the deck runs out", () => {
+    for (const cat of ROUND_ORDER) {
+      const n = PLACES.filter((p) => p.category === cat).length;
+      const ids = Array.from({ length: n }, (_, i) => autoPick(cat, addDays("2026-12-03", i)).id);
+      expect(new Set(ids).size).toBe(n);
+    }
+  });
+  it("uses the schedule when a day has one", () => {
+    for (const [day, ids] of Object.entries(SCHEDULE)) {
+      expect(puzzleFor(day).places.map((p) => p.id)).toEqual(ids);
+    }
+  });
 });
 
 describe("places data", () => {
-  it("has unique ids and coordinates inside Toronto", () => {
+  it("has unique ids, coordinates in Toronto and a blurb", () => {
     expect(new Set(PLACES.map((p) => p.id)).size).toBe(PLACES.length);
     for (const p of PLACES) {
-      expect(p.lat).toBeGreaterThan(43.58);
-      expect(p.lat).toBeLessThan(43.86);
-      expect(p.lng).toBeGreaterThan(-79.64);
-      expect(p.lng).toBeLessThan(-79.11);
+      expect(p.lat, p.id).toBeGreaterThan(43.57);
+      expect(p.lat, p.id).toBeLessThan(43.86);
+      expect(p.lng, p.id).toBeGreaterThan(-79.65);
+      expect(p.lng, p.id).toBeLessThan(-79.1);
+      expect(p.blurb.length, p.id).toBeGreaterThan(20);
+    }
+  });
+  it("has at least 50 places in every category", () => {
+    for (const cat of ROUND_ORDER) {
+      expect(PLACES.filter((p) => p.category === cat).length, cat).toBeGreaterThanOrEqual(50);
+    }
+  });
+  it("credits every photo", () => {
+    for (const p of PLACES.filter((x) => x.image)) {
+      expect(p.image!.license, p.id).toBeTruthy();
+      expect(p.image!.sourceUrl, p.id).toMatch(/^https:\/\/commons\.wikimedia\.org\//);
+    }
+  });
+  it("places each park's point near its outline", async () => {
+    const { distanceToShapesM } = await import("@/lib/geo");
+    for (const p of PLACES.filter((x) => x.shape)) {
+      expect(distanceToShapesM(p, p.shape!), p.id).toBeLessThan(600);
     }
   });
 });

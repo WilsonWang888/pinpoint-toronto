@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { badgeById } from "@/lib/badges";
 import { puzzleNumberFor } from "@/lib/daily";
 import { averageScore, currentStreak, loadState } from "@/lib/storage";
 import { useToday } from "@/lib/useToday";
@@ -9,24 +10,29 @@ import Countdown from "./Countdown";
 
 export default function HomeStats() {
   const today = useToday();
-  const [stats, setStats] = useState<{ streak: number; avg: number | null; done: boolean } | null>(null);
+  const [stats, setStats] = useState<{ streak: number; avg: number | null; done: boolean; badge?: string } | null>(null);
 
   useEffect(() => {
     if (!today) return;
     const s = loadState();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrating from localStorage
-    setStats({ streak: currentStreak(s, today), avg: averageScore(s), done: !!s.days[today]?.completed });
+    setStats({ streak: currentStreak(s, today), avg: averageScore(s), done: !!s.days[today]?.completed, badge: s.featuredBadge });
   }, [today]);
+
+  const badge = stats?.badge ? badgeById(stats.badge) : undefined;
 
   return (
     <>
-      <p className="eyebrow">{today ? `Puzzle #${puzzleNumberFor(today)}` : " "}</p>
+      <p className="eyebrow">
+        {today ? `Puzzle #${puzzleNumberFor(today)}` : " "}
+        {badge && ` · ${badge.emoji} ${badge.name}`}
+      </p>
       <Link href="/play" className="btn btn--big">
         {stats?.done ? "See today's result" : "Play today"}
       </Link>
       <div className="stats">
         <div>
-          <strong>{stats?.streak ?? 0}</strong>
+          <strong>🔥 {stats?.streak ?? 0}</strong>
           <small>day streak</small>
         </div>
         <div>

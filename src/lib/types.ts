@@ -15,9 +15,15 @@ export interface PlaceImage {
   src: string;
   /** Photographer / source credit shown under the photo. */
   credit: string;
-  /** e.g. "CC BY-SA 4.0", "Own work", "Used with permission". */
+  /** e.g. "CC BY-SA 4.0". */
   license?: string;
+  licenseUrl?: string;
+  /** Page describing the photo (e.g. its Wikimedia Commons page). */
+  sourceUrl?: string;
 }
+
+/** GeoJSON-style polygon: rings of [lng, lat], first ring is the outline. */
+export type Polygon = [number, number][][];
 
 export interface Place extends LatLng {
   id: string;
@@ -28,12 +34,16 @@ export interface Place extends LatLng {
   address?: string;
   /**
    * Guesses within this many metres score full points. Use for large areas
-   * (neighbourhoods, big parks) so a guess anywhere inside counts.
+   * (neighbourhoods) so a guess anywhere inside counts.
    */
   radiusM?: number;
+  /** Outline of the place (parks). A guess inside scores full points. */
+  shape?: Polygon[];
   image?: PlaceImage;
   links?: { label: string; url: string }[];
-  /** Coordinates have been checked against a map by a human. */
+  /** Where the coordinates came from (wikipedia, wikidata, osm, overpass, manual). */
+  source?: string;
+  /** Coordinates have been checked against a map or an authoritative source. */
   verified: boolean;
 }
 

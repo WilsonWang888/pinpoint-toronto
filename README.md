@@ -6,6 +6,20 @@ eat or drink, and a cross street) and drop a pin on an unlabelled map of
 Toronto. The closer you are, the more points you get: up to 100 a round,
 500 a day.
 
+## Features
+
+- **Daily puzzle**: five rounds, new at midnight Toronto time, curated schedule for the first month
+- **~310 places** with coordinates from Wikipedia/Wikidata/OpenStreetMap, park outlines, and ~160 Creative Commons photo clues
+- **Scoring** by distance, with full points anywhere inside a park outline or neighbourhood radius
+- **Results**: title tiers, share text with a link and Open Graph card, "Today's map" of all answers
+- **Practice mode** by category, with or without photos, plus "retry missed"
+- **Explore** map of every place
+- **Stats & badges** (14 badges), featured badge, streaks
+- **Settings**: dark mode, sound effects, map zoom speed, install to home screen
+- **PWA**: installable, works offline once visited
+- **Optional Supabase backend**: magic-link accounts, friend codes, friends leaderboard, problem reports
+- Credits, privacy and terms pages
+
 ## Getting started
 
 ```bash
@@ -15,55 +29,77 @@ npm run dev      # http://localhost:3000
 
 In development, add `?date=YYYY-MM-DD` to `/play` to try another day's puzzle.
 
-| Script              | What it does                    |
-| ------------------- | ------------------------------- |
-| `npm run dev`       | Dev server                      |
-| `npm run build`     | Production build                |
-| `npm test`          | Unit tests (Vitest)             |
-| `npm run lint`      | ESLint                          |
-| `npm run typecheck` | TypeScript                      |
+| Script                 | What it does                                          |
+| ---------------------- | ----------------------------------------------------- |
+| `npm run dev`          | Dev server                                            |
+| `npm run build`        | Production build                                      |
+| `npm test`             | Unit tests (Vitest)                                   |
+| `npm run lint`         | ESLint                                                |
+| `npm run typecheck`    | TypeScript                                            |
+| `npm run build:places` | Rebuild `src/data/places.json` from `content/`        |
+| `npm run schedule`     | Extend the curated schedule (`src/data/schedule.json`) |
+
+### Environment variables (all optional)
+
+Copy `.env.example` to `.env.local`.
+
+| Variable                         | Purpose                                         |
+| -------------------------------- | ----------------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL`           | Absolute URL used in share links and OG tags    |
+| `NEXT_PUBLIC_CONTACT_EMAIL`      | Public contact address (hidden if unset)        |
+| `NEXT_PUBLIC_SUPABASE_URL` / `_ANON_KEY` | Accounts & friends, see [docs/SUPABASE.md](docs/SUPABASE.md) |
+| `NEXT_PUBLIC_MAP_STYLE_URL` / `_DARK` | Different MapLibre styles                  |
 
 ## Stack
 
 - **Next.js 16** (App Router, Cache Components) + React 19 + TypeScript
-- **MapLibre GL** with free OpenStreetMap vector tiles from
-  [OpenFreeMap](https://openfreemap.org/), no API key. Labels are hidden so the
-  map doesn't give answers away. Override the style with `NEXT_PUBLIC_MAP_STYLE_URL`.
-- **localStorage** for streaks and history (no backend yet)
+- **MapLibre GL** with free OpenStreetMap vector tiles from [OpenFreeMap](https://openfreemap.org/), no API key. Labels are hidden during play.
+- **localStorage** for history, settings and badges; **Supabase** (optional) for accounts and friends
+- **Vitest** for unit tests
 
 ## Project layout
 
 ```
+content/               place sources (TSV per category) + resolved coordinates/photos
+scripts/               build-places, make-schedule, copy-maplibre-worker
+supabase/migrations/   database schema + row-level security
 src/
-  app/                 routes: / (home), /play, manifest
-  components/          Game, GameMap (MapLibre), HomeStats, Countdown
-  data/
-    places.ts          the place database (seed set, coordinates unverified)
-    schedule.ts        hand-picked puzzles by date
-  lib/
-    config.ts          timezone, launch date, round order, scoring, map settings
-    daily.ts           Toronto-time date keys, puzzle numbers, daily selection
-    scoring.ts         distance → points, title tiers
-    geo.ts             haversine distance, formatting
-    storage.ts         saved games, streak, average
+  app/                 routes: / /play /practice /explore /profile /friends /settings
+                       /credits /privacy /terms /r/[code] (shared results), OG images, manifest
+  components/          Game, RoundView, MapView, Results, TodayMap, Practice, Explore, ...
+  data/                places.json (generated), schedule.json
+  lib/                 config, daily, scoring, geo, storage, badges, settings, sound,
+                       share, backend (Supabase)
+public/                icons, service worker
 tests/                 Vitest unit tests
-docs/ROADMAP.md        what's next
+docs/                  ROADMAP.md, SUPABASE.md
 ```
 
 ## How a puzzle is chosen
 
-Puzzle #1 was 3 December 2026. Each day (midnight Toronto time) uses the
-entry in `src/data/schedule.ts` if there is one, otherwise a deterministic
-shuffle seeded by the date, so everyone gets the same five places.
+Puzzle #1 was 3 December 2026. Each day (midnight Toronto time) uses the entry
+in `src/data/schedule.json` if there is one. Otherwise each category is dealt
+from a seeded shuffle ("deck"), so no place repeats until every place in that
+category has been used.
+
+Adding places reshuffles future unscheduled days, so before adding content
+after launch, lock in upcoming days with `npm run schedule <start> <days>`.
 
 ## Scoring
 
-`score = 100 × e^(−d / 1200 m)`, where `d` is the distance beyond the place's
-`radiusM` (neighbourhoods and big parks get a radius, so any guess inside them
-counts as perfect). Tune `SCORE_DECAY_M` in `src/lib/config.ts`.
+`score = 100 × e^(−d / 1200 m)`. For parks, `d` is the distance to the edge of
+the park's outline (0 inside it). For other places it's the distance to the
+point, minus the place's `radiusM` (neighbourhoods). Tune `SCORE_DECAY_M` in
+`src/lib/config.ts`.
 
-## Adding places
+## Adding or fixing places
 
-Add an entry to `src/data/places.ts`. Check the coordinates on a map and set
-`verified: true`. Photos go in `public/places/` with a credit and licence in
-`image`.
+See [content/README.md](content/README.md). In short: add a row to the right
+TSV, put coordinates (and optionally a Commons photo) in
+`content/overrides.json`, and run `npm run build:places`. Eats & drinks should
+be re-checked every few months for closures.
+
+## Credits
+
+Map data © OpenStreetMap contributors. Photos from Wikimedia Commons, credited
+on the `/credits` page. Inspired by Pinpoint SF; not affiliated with it.

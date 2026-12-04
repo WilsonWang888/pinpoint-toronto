@@ -1,15 +1,21 @@
 import type { Metadata, Viewport } from "next";
+import { SITE_NAME, SITE_URL } from "@/lib/config";
+import { SettingsProvider } from "@/lib/settings";
+import ServiceWorker from "@/components/ServiceWorker";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Pinpoint Toronto",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_NAME,
   description: "A daily Toronto geography game. Five places, one map: how well do you know the 6ix?",
   appleWebApp: { capable: true, title: "Pinpoint TO", statusBarStyle: "black-translucent" },
   openGraph: {
-    title: "Pinpoint Toronto",
-    description: "A daily Toronto geography game.",
+    title: SITE_NAME,
+    description: "A daily Toronto geography game. Five places, one map.",
     type: "website",
+    siteName: SITE_NAME,
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
@@ -22,7 +28,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en-CA">
-      <body>{children}</body>
+      <body>
+        <SettingsProvider>{children}</SettingsProvider>
+        <ServiceWorker />
+      </body>
     </html>
   );
 }

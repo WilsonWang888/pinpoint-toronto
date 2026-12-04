@@ -1,48 +1,44 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { CATEGORY_LABELS, MAX_DAILY_SCORE, MAX_ROUND_SCORE } from "@/lib/config";
+import { CATEGORY_LABELS } from "@/lib/config";
+import { earnedBadges } from "@/lib/badges";
+import { syncDay } from "@/lib/backend";
 import { puzzleFor } from "@/lib/daily";
-import { formatDistance } from "@/lib/geo";
-import { scoreGuess, titleForScore, totalScore } from "@/lib/scoring";
-import { loadState, saveDay } from "@/lib/storage";
-import type { DailyPuzzle, LatLng, RoundResult } from "@/lib/types";
+import { scoreGuess, totalScore } from "@/lib/scoring";
+import { useSettings } from "@/lib/settings";
+import { playSfx, revealSfx } from "@/lib/sound";
+import { bestScore, loadState, updateState } from "@/lib/storage";
+import type { LatLng, RoundResult } from "@/lib/types";
 import { useToday } from "@/lib/useToday";
-import Countdown from "./Countdown";
-
-const GameMap = dynamic(() => import("./GameMap"), {
-  ssr: false,
-  loading: () => <div className="map map--loading">Loading map…</div>,
-});
+import HowToPlay from "./HowToPlay";
+import Results from "./Results";
+import RoundView from "./RoundView";
 
 type Phase = "guessing" | "revealed" | "done";
-
-function shareText(puzzle: DailyPuzzle, results: RoundResult[]) {
-  const squares = results
-    .map((r) => (r.score >= 80 ? "🟩" : r.score >= 40 ? "🟨" : "🟥"))
-    .join("");
-  return `Pinpoint Toronto #${puzzle.number}: ${totalScore(results)}/${MAX_DAILY_SCORE}\n${squares}`;
-}
 
 export default function Game() {
   const today = useToday();
   const puzzle = useMemo(() => (today ? puzzleFor(today) : null), [today]);
+  const { settings } = useSettings();
 
   const [results, setResults] = useState<RoundResult[]>([]);
-  const [guess, setGuess] = useState<LatLng | null>(null);
   const [phase, setPhase] = useState<Phase>("guessing");
-  const [copied, setCopied] = useState(false);
+  const [isRecord, setIsRecord] = useState(false);
+  const [newBadges, setNewBadges] = useState<string[]>([]);
+  const [showTutorial, setShowTutorial] = useState(false);
 
   // Resume a game already started or finished today.
   useEffect(() => {
     if (!puzzle) return;
-    const saved = loadState().days[puzzle.dateKey];
-    if (!saved) return;
+    const state = loadState();
+    const saved = state.days[puzzle.dateKey];
     /* eslint-disable react-hooks/set-state-in-effect -- hydrating from localStorage */
-    setResults(saved.results);
-    setPhase(saved.completed ? "done" : "guessing");
+    if (!state.seenTutorial) setShowTutorial(true);
+    if (saved) {
+      setResults(saved.results);
+      setPhase(saved.completed ? "done" : "guessing");
+    }
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [puzzle]);
 
@@ -50,117 +46,73 @@ export default function Game() {
 
   const roundIdx = phase === "revealed" ? results.length - 1 : results.length;
   const place = puzzle.places[Math.min(roundIdx, puzzle.places.length - 1)];
-  const last = results[results.length - 1];
 
-  function submit() {
-    if (!puzzle || !guess) return;
-    const next = [...results, scoreGuess(place, guess)];
+  function submit(guess: LatLng) {
+    if (!puzzle) return;
+    const result = scoreGuess(place, guess);
+    const next = [...results, result];
+    const completed = next.length === puzzle.places.length;
+    const prevBest = bestScore(loadState());
+    const state = updateState((s) => {
+      s.days[puzzle.dateKey] = { dateKey: puzzle.dateKey, results: next, total: totalScore(next), completed };
+    });
     setResults(next);
     setPhase("revealed");
-    saveDay({
-      dateKey: puzzle.dateKey,
-      results: next,
-      total: totalScore(next),
-      completed: next.length === puzzle.places.length,
-    });
-  }
-
-  function nextRound() {
-    setGuess(null);
-    setPhase(results.length === puzzle!.places.length ? "done" : "guessing");
-  }
-
-  async function share() {
-    try {
-      await navigator.clipboard.writeText(shareText(puzzle!, results));
-      setCopied(true);
-    } catch {
-      /* clipboard unavailable */
+    playSfx(revealSfx(result.score), settings.sound);
+    if (completed) {
+      setIsRecord(prevBest !== null && totalScore(next) > prevBest);
+      const earned = earnedBadges(state, puzzle.dateKey);
+      const announced = new Set(state.announcedBadges ?? []);
+      const fresh = [...earned].filter((b) => !announced.has(b));
+      setNewBadges(fresh);
+      updateState((s) => {
+        s.announcedBadges = [...earned];
+      });
+      void syncDay(state.days[puzzle.dateKey]);
     }
   }
 
+  function nextRound() {
+    if (results.length === puzzle!.places.length) {
+      setPhase("done");
+      playSfx("finish", settings.sound);
+    } else {
+      setPhase("guessing");
+    }
+  }
+
+  function closeTutorial() {
+    setShowTutorial(false);
+    updateState((s) => {
+      s.seenTutorial = true;
+    });
+  }
+
   if (phase === "done") {
-    const total = totalScore(results);
     return (
-      <section className="panel results">
-        <p className="eyebrow">Pinpoint Toronto #{puzzle.number}</p>
-        <h1 className="score-big">
-          {total}
-          <span>/{MAX_DAILY_SCORE}</span>
-        </h1>
-        <p className="tier">{titleForScore(total)}</p>
-        <ol className="round-list">
-          {results.map((r, i) => (
-            <li key={r.placeId}>
-              <span>
-                <small>{CATEGORY_LABELS[puzzle.places[i].category]}</small>
-                {puzzle.places[i].name}
-              </span>
-              <span>
-                {r.score} <small>· {formatDistance(r.distanceM)}</small>
-              </span>
-            </li>
-          ))}
-        </ol>
-        <button className="btn" onClick={share}>
-          {copied ? "Copied!" : "Share result"}
-        </button>
-        <p className="muted">
-          Next puzzle in <Countdown />
-        </p>
-        <Link href="/" className="link">
-          Home
-        </Link>
-      </section>
+      <Results
+        puzzle={puzzle}
+        results={results}
+        isRecord={isRecord}
+        newBadges={newBadges}
+        isToday={today === puzzle.dateKey}
+      />
     );
   }
 
   return (
-    <div className="game">
-      <header className="round-header">
-        <span className="eyebrow">
-          Round {roundIdx + 1}/{puzzle.places.length} · {CATEGORY_LABELS[place.category]}
-        </span>
-        <span className="eyebrow">{totalScore(results)} pts</span>
-      </header>
-
-      <div className="clue">
-        {place.image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={place.image.src} alt="" className="clue-photo" />
-        ) : (
-          <div className="clue-photo clue-photo--placeholder">Photo coming soon</div>
-        )}
-        <h2>Where is {place.name}?</h2>
-      </div>
-
-      <GameMap
-        guess={guess ?? (phase === "revealed" ? last.guess : null)}
-        answer={phase === "revealed" ? place : null}
-        onGuess={phase === "guessing" ? setGuess : undefined}
+    <>
+      <RoundView
+        key={`${puzzle.dateKey}:${roundIdx}`}
+        place={place}
+        left={`Round ${roundIdx + 1}/${puzzle.places.length} · ${CATEGORY_LABELS[place.category]}`}
+        right={`#${puzzle.number} · ${totalScore(results)} pts`}
+        result={phase === "revealed" ? results[results.length - 1] : null}
+        onSubmit={submit}
+        onNext={nextRound}
+        nextLabel={results.length === puzzle.places.length ? "See results" : "Next round"}
       />
-
-      {phase === "guessing" ? (
-        <div className="action-bar">
-          <span className="muted">{guess ? "Adjust or lock it in" : "Tap the map to place your guess"}</span>
-          <button className="btn" disabled={!guess} onClick={submit}>
-            Submit guess
-          </button>
-        </div>
-      ) : (
-        <div className="action-bar reveal">
-          <div>
-            <strong>
-              {last.score}/{MAX_ROUND_SCORE}
-            </strong>{" "}
-            <span className="muted">· {formatDistance(last.distanceM)} away</span>
-            <p className="blurb">{place.blurb}</p>
-          </div>
-          <button className="btn" onClick={nextRound}>
-            {results.length === puzzle.places.length ? "See results" : "Next round"}
-          </button>
-        </div>
-      )}
-    </div>
+      {showTutorial && <HowToPlay onClose={closeTutorial} />}
+    </>
   );
 }
