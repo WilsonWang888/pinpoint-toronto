@@ -1,0 +1,54 @@
+import type { Category } from "./types";
+
+export const GAME_TIMEZONE = "America/Toronto";
+
+/** Puzzle #1 is played on this date (Toronto time). */
+export const LAUNCH_DATE_KEY = "2026-12-03";
+
+/** Order of rounds in each daily puzzle. */
+export const ROUND_ORDER: Category[] = [
+  "neighbourhood",
+  "landmark",
+  "park",
+  "eats",
+  "intersection",
+];
+
+export const CATEGORY_LABELS: Record<Category, string> = {
+  neighbourhood: "Neighbourhood",
+  landmark: "Landmark",
+  park: "Park",
+  eats: "Eats & Drinks",
+  intersection: "Cross Street",
+};
+
+export const MAX_ROUND_SCORE = 100;
+export const MAX_DAILY_SCORE = MAX_ROUND_SCORE * ROUND_ORDER.length;
+
+/**
+ * Distance (m, beyond a place's radius) at which a guess is worth ~37% of
+ * full points. Smaller = harsher.
+ */
+export const SCORE_DECAY_M = 1200;
+
+/** Rough City of Toronto bounding box, used to frame and fence the map. */
+export const TORONTO_BOUNDS: [[number, number], [number, number]] = [
+  [-79.64, 43.58], // SW [lng, lat]
+  [-79.11, 43.86], // NE
+];
+export const TORONTO_MAX_BOUNDS: [[number, number], [number, number]] = [
+  [-79.85, 43.48],
+  [-78.9, 43.96],
+];
+export const TORONTO_CENTER: [number, number] = [-79.3832, 43.6532];
+
+/**
+ * Free OpenStreetMap vector tiles, no API key. Override with
+ * NEXT_PUBLIC_MAP_STYLE_URL (e.g. a MapTiler or Stadia style).
+ */
+export const MAP_STYLE_URL =
+  process.env.NEXT_PUBLIC_MAP_STYLE_URL ??
+  "https://tiles.openfreemap.org/styles/positron";
+
+/** Hide street/place labels so the map doesn't give answers away. */
+export const HIDE_MAP_LABELS = true;
