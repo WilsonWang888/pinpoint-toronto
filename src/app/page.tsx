@@ -1,10 +1,12 @@
 import Link from "next/link";
+import AccountChip from "@/components/AccountChip";
 import HomeStats from "@/components/HomeStats";
 
 export default function Home() {
   return (
     <main className="home">
       <div className="panel">
+        <AccountChip />
         <h1 className="logo">
           Pinpoint <span>Toronto</span>
         </h1>

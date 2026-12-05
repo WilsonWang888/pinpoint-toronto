@@ -1,98 +1,106 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
   addFriend,
   backendConfigured,
+  backendMode,
   getProfile,
   leaderboard,
   type LeaderboardRow,
   type Profile,
   removeFriend,
-  signInWithEmail,
   signOut,
-  syncAll,
   updateProfile,
   useSession,
 } from "@/lib/backend";
+import { DEMO_FRIENDS, resetDemo } from "@/lib/backend/demo";
 import { badgeById } from "@/lib/badges";
-import { MAX_DAILY_SCORE } from "@/lib/config";
+import { MAX_DAILY_SCORE, SITE_URL } from "@/lib/config";
 import { puzzleNumberFor } from "@/lib/daily";
-import { loadState } from "@/lib/storage";
 import { useToday } from "@/lib/useToday";
+import { HISTORY_SYNCED } from "./AccountSync";
+import SignInForm from "./SignInForm";
 
+type Tab = "today" | "week" | "streak";
+
+/** Uses useSearchParams (?add=CODE invite links): render inside <Suspense>. */
 export default function Friends() {
   const session = useSession();
   const today = useToday();
+  const invite = useSearchParams().get("add")?.toUpperCase() ?? null;
 
   if (!backendConfigured) {
     return (
       <section className="panel">
         <h1 className="page-title">Friends</h1>
-        <p className="muted">
-          Friends leaderboards need an account server, which isn&apos;t set up on this copy of the game yet.
-          See <code>docs/SUPABASE.md</code>.
-        </p>
+        <p className="muted">Accounts are turned off on this copy of the game.</p>
         <Link href="/" className="link">Home</Link>
       </section>
     );
   }
   if (session === undefined || !today) return <section className="panel"><p className="muted">Loading…</p></section>;
-  if (!session) return <SignIn />;
-  return <Board today={today} />;
-}
-
-function SignIn() {
-  const [email, setEmail] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
-  const [error, setError] = useState<string | null>(null);
-
-  async function send(e: React.FormEvent) {
-    e.preventDefault();
-    setState("sending");
-    const err = await signInWithEmail(email);
-    setError(err);
-    setState(err ? "idle" : "sent");
-  }
 
   return (
-    <section className="panel">
+    <section className="panel panel--wide">
       <h1 className="page-title">Friends</h1>
-      <p>Sign in to compare daily scores with friends. We&apos;ll email you a sign-in link, no password needed.</p>
-      {state === "sent" ? (
-        <p className="badge-pill">Check your email for the link.</p>
+      {backendMode === "demo" && (
+        <p className="demo-banner">
+          Demo mode: accounts, friends and their scores are simulated in this browser until the real account server is
+          set up.
+        </p>
+      )}
+      {session ? (
+        <Board today={today} invite={invite} />
       ) : (
-        <form onSubmit={send} className="stack">
-          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
-          <button className="btn" disabled={state === "sending"}>
-            {state === "sending" ? "Sending…" : "Email me a link"}
-          </button>
-          {error && <p className="error">{error}</p>}
-        </form>
+        <>
+          <p>
+            Sign in to <b>save your streak</b> across devices, <b>add friends</b> and see <b>friend leaderboards</b>.
+            No password: we email you a link.
+          </p>
+          {invite && <p className="badge-pill">You&apos;ve been invited! Sign in to add friend code {invite}.</p>}
+          <SignInForm />
+        </>
       )}
       <Link href="/" className="link">Home</Link>
     </section>
   );
 }
 
-function Board({ today }: { today: string }) {
+function Board({ today, invite }: { today: string; invite: string | null }) {
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [rows, setRows] = useState<LeaderboardRow[]>([]);
+  const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
+  const [tab, setTab] = useState<Tab>("today");
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [copied, setCopied] = useState(false);
 
   const refresh = useCallback(async () => {
     const [p, r] = await Promise.all([getProfile(), leaderboard(today)]);
     setProfile(p);
-    setName(p?.display_name ?? "");
+    setName((n) => n || p?.display_name || "");
     setRows(r);
   }, [today]);
 
   useEffect(() => {
-    void syncAll(loadState()).then(refresh);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads from the account server
+    void refresh();
+    window.addEventListener(HISTORY_SYNCED, refresh);
+    return () => window.removeEventListener(HISTORY_SYNCED, refresh);
   }, [refresh]);
+
+  // ?add=CODE invite link
+  useEffect(() => {
+    if (!invite) return;
+    addFriend(invite).then((err) => {
+      setMsg(err ?? `Added friend ${invite}!`);
+      void refresh();
+      window.history.replaceState(null, "", "/friends");
+    });
+  }, [invite, refresh]);
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -104,57 +112,118 @@ function Board({ today }: { today: string }) {
     }
   }
 
-  async function saveName() {
+  async function saveName(e: React.FormEvent) {
+    e.preventDefault();
     await updateProfile({ display_name: name.trim().slice(0, 30) });
+    setMsg("Name saved.");
     void refresh();
   }
 
+  async function copyInvite() {
+    if (!profile) return;
+    const origin = typeof window !== "undefined" ? window.location.origin : SITE_URL;
+    await navigator.clipboard.writeText(
+      `Play Pinpoint Toronto with me! Add me as a friend: ${origin}/friends?add=${profile.friend_code}`,
+    );
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  }
+
+  const sorted = [...(rows ?? [])].sort((a, b) => {
+    const v = (r: LeaderboardRow) => (tab === "today" ? r.today ?? -1 : tab === "week" ? r.week : r.streak);
+    return v(b) - v(a) || a.name.localeCompare(b.name);
+  });
+  const value = (r: LeaderboardRow) =>
+    tab === "today"
+      ? r.today !== null ? `${r.today}/${MAX_DAILY_SCORE}` : "not yet"
+      : tab === "week"
+        ? `${r.week} · ${r.weekPlayed}/7 days`
+        : `🔥 ${r.streak}`;
+  const ranked = (r: LeaderboardRow) => (tab === "today" ? r.today !== null : tab === "week" ? r.weekPlayed > 0 : r.streak > 0);
+
   return (
-    <section className="panel">
-      <h1 className="page-title">Friends</h1>
-      <p className="eyebrow">Today · Puzzle #{puzzleNumberFor(today)}</p>
-      <ol className="leaderboard">
-        {rows.map((r, i) => {
-          const b = r.badge ? badgeById(r.badge) : null;
-          return (
-            <li key={r.userId} className={r.isMe ? "me" : ""}>
-              <span className="rank">{r.total !== null ? i + 1 : "–"}</span>
-              <span className="who">
-                {b && <span title={b.name}>{b.emoji} </span>}
-                {r.name}
-                {r.isMe && " (you)"}
-              </span>
-              <span className="pts">{r.total !== null ? `${r.total}/${MAX_DAILY_SCORE}` : "not yet"}</span>
-              {!r.isMe && (
-                <button className="linkish" onClick={() => removeFriend(r.userId).then(refresh)} aria-label={`Remove ${r.name}`}>
-                  remove
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+    <>
+      <div className="chips" role="tablist" aria-label="Leaderboard">
+        {(
+          [
+            ["today", `Today · #${puzzleNumberFor(today)}`],
+            ["week", "This week"],
+            ["streak", "Streaks"],
+          ] as [Tab, string][]
+        ).map(([t, label]) => (
+          <button key={t} role="tab" aria-selected={tab === t} className={`chip ${tab === t ? "chip--on" : ""}`} onClick={() => setTab(t)}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {rows === null ? (
+        <p className="muted">Loading leaderboard…</p>
+      ) : (
+        <ol className="leaderboard">
+          {sorted.map((r, i) => {
+            const b = r.badge ? badgeById(r.badge) : null;
+            return (
+              <li key={r.userId} className={r.isMe ? "me" : ""}>
+                <span className="rank">{ranked(r) ? i + 1 : "–"}</span>
+                <span className="who">
+                  {b && <span title={b.name}>{b.emoji} </span>}
+                  {r.name}
+                  {r.isMe && " (you)"}
+                </span>
+                <span className="pts">{value(r)}</span>
+                {!r.isMe ? (
+                  <button className="linkish" onClick={() => removeFriend(r.userId).then(refresh)} aria-label={`Remove ${r.name}`}>
+                    remove
+                  </button>
+                ) : (
+                  <span />
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {rows?.length === 1 && <p className="muted">No friends yet. Share your code below to get started.</p>}
+      {rows && rows.find((r) => r.isMe)?.today === null && (
+        <Link href="/play" className="btn">Play today&apos;s puzzle</Link>
+      )}
 
       {profile && (
         <div className="card">
+          <h2 className="section-title">Add friends</h2>
           <p>
-            Your friend code: <b className="code">{profile.friend_code}</b>
+            Your friend code: <b className="code">{profile.friend_code}</b>{" "}
+            <button className="btn btn--ghost btn--small" onClick={copyInvite}>
+              {copied ? "Copied!" : "Copy invite link"}
+            </button>
           </p>
           <form onSubmit={add} className="row">
-            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Friend's code" maxLength={6} />
+            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Friend's code" maxLength={6} aria-label="Friend's code" />
             <button className="btn" disabled={code.trim().length < 6}>Add</button>
           </form>
-          {msg && <p className="muted">{msg}</p>}
-          <div className="row">
+          {backendMode === "demo" && (
+            <p className="muted">
+              Try adding the demo friend <b>{DEMO_FRIENDS.find((f) => !f.autoAdd)?.friend_code}</b>.
+            </p>
+          )}
+          {msg && <p className="muted" role="status">{msg}</p>}
+
+          <h2 className="section-title">Your name</h2>
+          <form onSubmit={saveName} className="row">
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} aria-label="Display name" />
-            <button className="btn btn--ghost" onClick={saveName}>Save name</button>
-          </div>
+            <button className="btn btn--ghost">Save</button>
+          </form>
         </div>
       )}
       <div className="row-center">
         <button className="linkish" onClick={() => signOut()}>Sign out</button>
-        <Link href="/" className="link">Home</Link>
+        {backendMode === "demo" && (
+          <button className="linkish" onClick={() => { resetDemo(); window.location.reload(); }}>
+            Reset demo accounts
+          </button>
+        )}
       </div>
-    </section>
+    </>
   );
 }

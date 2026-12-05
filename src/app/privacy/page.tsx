@@ -18,7 +18,8 @@ export default function Privacy() {
         <h2>With an account</h2>
         <p>
           If you sign in to use friends leaderboards, we store your email address (to send sign-in links), a
-          display name you choose, your friend code, your featured badge, and your daily scores and guesses. Only
+          display name you choose, your friend code, your featured badge, and your daily scores and guesses (so your
+          streak and history are saved across devices). Only
           you and people you&apos;ve added as friends can see your name and scores. Accounts are hosted by
           Supabase.
         </p>

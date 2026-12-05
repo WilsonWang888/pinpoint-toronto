@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BADGES, earnedBadges } from "@/lib/badges";
 import { backendConfigured, updateProfile } from "@/lib/backend";
+import AccountCard from "./AccountCard";
 import { MAX_DAILY_SCORE } from "@/lib/config";
 import { puzzleNumberFor } from "@/lib/daily";
 import { titleForScore } from "@/lib/scoring";
@@ -35,6 +36,7 @@ export default function Profile() {
   return (
     <section className="panel panel--wide">
       <h1 className="page-title">Your stats</h1>
+      <AccountCard />
       <div className="stats stats--4">
         <div><strong>{days.length}</strong><small>played</small></div>
         <div><strong>{averageScore(state) ?? "–"}</strong><small>average</small></div>

@@ -17,7 +17,7 @@ Toronto. The closer you are, the more points you get: up to 100 a round,
 - **Stats & badges** (14 badges), featured badge, streaks
 - **Settings**: dark mode, sound effects, map zoom speed, install to home screen
 - **PWA**: installable, works offline once visited
-- **Optional Supabase backend**: magic-link accounts, friend codes, friends leaderboard, problem reports
+- **Accounts** (email magic link): streaks and history saved across devices, friend codes and invite links, friends leaderboards (today / this week / streaks). Runs as a local demo until Supabase is configured ([docs/SUPABASE.md](docs/SUPABASE.md))
 - Credits, privacy and terms pages
 
 ## Getting started
@@ -55,7 +55,8 @@ Copy `.env.example` to `.env.local`.
 | -------------------------------- | ----------------------------------------------- |
 | `NEXT_PUBLIC_SITE_URL`           | Absolute URL used in share links and OG tags    |
 | `NEXT_PUBLIC_CONTACT_EMAIL`      | Public contact address (hidden if unset)        |
-| `NEXT_PUBLIC_SUPABASE_URL` / `_ANON_KEY` | Accounts & friends, see [docs/SUPABASE.md](docs/SUPABASE.md) |
+| `NEXT_PUBLIC_SUPABASE_URL` / `_ANON_KEY` | Real accounts & friends, see [docs/SUPABASE.md](docs/SUPABASE.md) |
+| `NEXT_PUBLIC_DEMO_ACCOUNTS`      | `0` turns off the demo accounts used when Supabase isn't set up |
 | `NEXT_PUBLIC_MAP_STYLE_URL` / `_DARK` | Different MapLibre styles                  |
 
 ## Stack

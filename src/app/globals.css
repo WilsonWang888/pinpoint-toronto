@@ -246,3 +246,19 @@ html:has(.dev-toggle) .round-header .eyebrow { white-space: nowrap; overflow: hi
 .archive-play { color: var(--red); font-weight: 700; font-size: 0.9rem; }
 .archive-item--done .archive-when b { color: var(--muted); }
 .day-nav .btn { padding: 0.5rem 1rem; font-size: 0.9rem; }
+
+/* ── Accounts ─────────────────────────────────── */
+.account-chip {
+  align-self: flex-end; margin: -1rem -0.5rem -0.5rem 0; min-height: 1.6rem;
+  font-size: 0.82rem; font-weight: 600; color: var(--navy-2); text-decoration: none;
+  background: var(--bg-soft); border-radius: 999px; padding: 0.3rem 0.75rem;
+}
+.account-chip:empty { visibility: hidden; }
+.account-card { text-align: left; }
+.account-card p { margin: 0; }
+.signin-sent { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
+.signin-sent p { margin: 0; }
+.demo-banner { margin: 0; background: #e0f2fe; color: #0c4a6e; border-radius: 10px; padding: 0.5rem 0.75rem; font-size: 0.85rem; }
+[data-theme="dark"] .demo-banner { background: #0c2a3e; color: #bae6fd; }
+.btn--small { padding: 0.3rem 0.8rem; font-size: 0.8rem; }
+.card .section-title { margin-top: 0.25rem; }

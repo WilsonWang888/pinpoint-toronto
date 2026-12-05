@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { SITE_NAME, SITE_URL } from "@/lib/config";
 import { SettingsProvider } from "@/lib/settings";
+import AccountSync from "@/components/AccountSync";
 import DevToggle from "@/components/DevToggle";
 import ServiceWorker from "@/components/ServiceWorker";
 import "./globals.css";
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SettingsProvider>
           {children}
           <DevToggle />
+          <AccountSync />
         </SettingsProvider>
         <ServiceWorker />
       </body>

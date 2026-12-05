@@ -1,5 +1,21 @@
 # Setting up accounts & friends leaderboards (Supabase)
 
+Until this is set up, the game runs **demo accounts**: sign-in, friends and
+leaderboards work, but everything lives in your own browser (the "email" is a
+button on screen, and Maya, Jordan, Priya and Samir are made-up friends).
+Adding the Supabase keys below switches to real accounts automatically. Set
+`NEXT_PUBLIC_DEMO_ACCOUNTS=0` to turn accounts off entirely instead.
+
+What signing in does:
+
+- **Saves your streak and history**: finished daily games are uploaded, and
+  games played on another device come back down, so streaks follow you.
+  Archive games stay local and don't count toward streaks or leaderboards.
+- **Friends**: everyone gets a 6-letter friend code and an invite link
+  (`/friends?add=CODE`).
+- **Leaderboards**: today's scores, this week's total and current streaks for
+  you and your friends.
+
 The game works without a backend: scores, streaks and badges live in each
 player's browser. Supabase adds sign-in (email magic links), friend codes, a
 friends leaderboard and problem reports.
@@ -30,7 +46,7 @@ friends leaderboard and problem reports.
 | ------------- | --------------------------------------------------------- | --------------------- |
 | `profiles`    | display name, friend code, featured badge                 | you and your friends  |
 | `friendships` | pairs of user ids (both directions)                       | you                   |
-| `scores`      | one row per player per day: total + per-round scores      | you and your friends  |
+| `scores`      | one row per player per day: total + per-round scores and guesses | you and your friends  |
 | `reports`     | problem reports (message ≤ 400 chars, place, page)         | nobody via the API; read them in the dashboard |
 
 Scores are insert-only (no updates), so a day can't be replayed for a better

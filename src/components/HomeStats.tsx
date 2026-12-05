@@ -7,6 +7,7 @@ import { puzzleNumberFor } from "@/lib/daily";
 import { useDev } from "@/lib/dev";
 import { averageScore, currentStreak, loadState } from "@/lib/storage";
 import { useToday } from "@/lib/useToday";
+import { HISTORY_SYNCED } from "./AccountSync";
 import Countdown from "./Countdown";
 
 export default function HomeStats() {
@@ -16,9 +17,19 @@ export default function HomeStats() {
 
   useEffect(() => {
     if (!today) return;
-    const s = loadState();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrating from localStorage
-    setStats({ streak: currentStreak(s, today), avg: averageScore(s), done: dev.enabled ? dev.results.length >= 5 : !!s.days[today]?.completed, badge: s.featuredBadge });
+    const load = () => {
+      const s = loadState();
+      setStats({
+        streak: currentStreak(s, today),
+        avg: averageScore(s),
+        done: dev.enabled ? dev.results.length >= 5 : !!s.days[today]?.completed,
+        badge: s.featuredBadge,
+      });
+    };
+    load();
+    // Streaks saved to your account arrive after sign-in.
+    window.addEventListener(HISTORY_SYNCED, load);
+    return () => window.removeEventListener(HISTORY_SYNCED, load);
   }, [today, dev]);
 
   const badge = stats?.badge ? badgeById(stats.badge) : undefined;
