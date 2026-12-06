@@ -30,14 +30,39 @@
 - [x] Supabase backend (optional): magic-link sign-in, friend codes, friends leaderboard, score sync, RLS ([SUPABASE.md](SUPABASE.md))
 - [x] Report-a-problem form (400 chars) on every reveal and in Settings
 - [x] Privacy, terms and credits pages
-- [ ] Deploy (Vercel) and custom domain, *skipped for now*
+- [x] Archive of past puzzles (30 pre-launch samples for now)
+- [x] Friends leaderboards: today, this week, streaks
 
-## Next up (ideas)
-- Outlines for the remaining (tier 2) neighbourhoods
-- Revisit difficulty: let some deep cuts back into daily puzzles, or mix one hard round a day
-- More places in the inner suburbs (Scarborough, Etobicoke, North York), especially eats
-- Re-check eats & drinks for closures every few months
-- Photos for intersections and eats (own photos, or Commons uploads)
-- Archive of past puzzles
-- Weekly/all-time friends leaderboards
-- Server-side score validation if leaderboards ever go public
+## Phase 1: Launch (blockers)
+- [ ] **Name check** before buying a domain: "Pinpoint" is also LinkedIn's daily game and pinpointsf's name
+- [ ] **Hosting**: Vercel + custom domain, env vars in Vercel, Supabase Site URL and redirect URLs
+- [ ] **Email**: Resend SMTP in Supabase, branded magic-link email, raise auth rate limits
+- [ ] **Pre-launch cleanup**: remove dev toggle, demo accounts off, `ARCHIVE_SAMPLE_DAYS` to 0, set `LAUNCH_DATE_KEY`
+- [ ] **Content runway**: the schedule ends Jan 2 2027; ~25-40 well-known places per category is 1-2 months before repeats
+- [ ] **Account deletion and data export** (expected under PIPEDA, and by app stores later)
+- [ ] **Monitoring**: error tracking (Sentry), uptime check
+- [ ] **CI**: GitHub Actions running typecheck, lint and tests on push
+
+## Phase 2: Polish
+- [ ] UI polish / overhaul
+- [ ] Accessibility: keyboard play, screen-reader labels, colour-blind-safe category colours, reduced motion
+- [ ] Real-device mobile testing and a Lighthouse pass
+- [ ] Self-host photo thumbnails instead of hotlinking Wikimedia; fallback if OpenFreeMap tiles are down
+
+## Phase 3: Grow
+- [ ] Engagement logging: privacy-friendly analytics (PostHog or Plausible), events for start, finish, share, sign-in; update the privacy page
+- [ ] Daily reminders: web push and/or opt-in email (CASL consent)
+- [ ] Admin page: read problem reports, edit places and schedule without code changes
+- [ ] More content: inner suburbs, tier-2 neighbourhood outlines, photos for eats and intersections, closures check every few months
+- [ ] Launch push: r/toronto, BlogTO/Narcity, social accounts
+
+## Phase 4: Premium
+- [ ] **Serve puzzles from the server first**: today every puzzle ships in the JS bundle, so the archive (and answers) can be read by anyone; paid unlocks and fair leaderboards need this
+- [ ] Stripe Checkout + webhook writing to an entitlements table in Supabase
+- [ ] Decide the offer: archive, unlimited practice, deeper stats, themes; keep the daily free
+- [ ] Server-side score validation
+- [ ] Terms for paid accounts, refunds; GST/HST once over the $30k small-supplier threshold
+
+## Ideas backlog
+- Revisit difficulty: let some deep cuts into dailies, or one hard round a day
+- All-time friends leaderboard, global leaderboard (needs Phase 4 validation)
