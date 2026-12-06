@@ -39,6 +39,7 @@
 - [ ] **Email**: Resend SMTP in Supabase, branded magic-link email, raise auth rate limits
 - [ ] **Pre-launch cleanup**: remove dev toggle, demo accounts off, `ARCHIVE_SAMPLE_DAYS` to 0, set `LAUNCH_DATE_KEY`
 - [ ] **Content runway**: the schedule ends Jan 2 2027; ~25-40 well-known places per category is 1-2 months before repeats
+- [ ] **Location difficulty audit**: an in-depth review of every daily (tier 1) place to confirm it's the right difficulty: is it well known enough, is the clue fair, is the photo a giveaway or misleading, is the pin and outline accurate. Re-tier anything too obscure or too easy, and decide whether some deep cuts (or one hard round a day) belong in dailies
 - [ ] **Account deletion and data export** (expected under PIPEDA, and by app stores later)
 - [ ] **Monitoring**: error tracking (Sentry), uptime check
 - [ ] **CI**: GitHub Actions running typecheck, lint and tests on push
@@ -64,5 +65,4 @@
 - [ ] Terms for paid accounts, refunds; GST/HST once over the $30k small-supplier threshold
 
 ## Ideas backlog
-- Revisit difficulty: let some deep cuts into dailies, or one hard round a day
 - All-time friends leaderboard, global leaderboard (needs Phase 4 validation)
