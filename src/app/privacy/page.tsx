@@ -17,10 +17,12 @@ export default function Privacy() {
         </p>
         <h2>With an account</h2>
         <p>
-          If you sign in to use friends leaderboards, we store your email address (to send sign-in links), a
-          display name you choose, your friend code, your featured badge, and your daily scores and guesses (so your
-          streak and history are saved across devices). Only
-          you and people you&apos;ve added as friends can see your name and scores. Accounts are hosted by
+          If you create an account, we store your email address (to sign you in and send sign-in, confirmation and
+          password-reset emails), your password (only as a secure hash, never readable by us), a username and display
+          name you choose, your friend code, your featured badge, and your daily scores and guesses (so your streak
+          and history are saved across devices). If you sign in with Google, we receive your email address and name
+          from Google. Only you and people you&apos;ve added as friends can see your name and scores; your username
+          is public so friends can find you, but your email address is never shown to anyone. Accounts are hosted by
           Supabase.
         </p>
         <h2>Problem reports</h2>

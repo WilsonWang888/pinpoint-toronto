@@ -17,6 +17,7 @@ import {
   useSession,
 } from "@/lib/backend";
 import { DEMO_FRIENDS, resetDemo } from "@/lib/backend/demo";
+import { normalizeUsername } from "@/lib/backend/validate";
 import { badgeById } from "@/lib/badges";
 import { MAX_DAILY_SCORE, SITE_URL } from "@/lib/config";
 import { puzzleNumberFor } from "@/lib/daily";
@@ -30,7 +31,7 @@ type Tab = "today" | "week" | "streak";
 export default function Friends() {
   const session = useSession();
   const today = useToday();
-  const invite = useSearchParams().get("add")?.toUpperCase() ?? null;
+  const invite = useSearchParams().get("add")?.trim() || null;
 
   if (!backendConfigured) {
     return (
@@ -58,10 +59,9 @@ export default function Friends() {
         <>
           <p>
             Sign in to <b>save your streak</b> across devices, <b>add friends</b> and see <b>friend leaderboards</b>.
-            No password: we email you a link.
           </p>
-          {invite && <p className="badge-pill">You&apos;ve been invited! Sign in to add friend code {invite}.</p>}
-          <SignInForm />
+          {invite && <p className="badge-pill">You&apos;ve been invited! Create an account or sign in to add {invite}.</p>}
+          <SignInForm initialMode={invite ? "signup" : "signin"} />
         </>
       )}
       <Link href="/" className="link">Home</Link>
@@ -76,12 +76,14 @@ function Board({ today, invite }: { today: string; invite: string | null }) {
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [handle, setHandle] = useState("");
   const [copied, setCopied] = useState(false);
 
   const refresh = useCallback(async () => {
     const [p, r] = await Promise.all([getProfile(), leaderboard(today)]);
     setProfile(p);
     setName((n) => n || p?.display_name || "");
+    setHandle((h) => h || p?.username || "");
     setRows(r);
   }, [today]);
 
@@ -114,8 +116,16 @@ function Board({ today, invite }: { today: string; invite: string | null }) {
 
   async function saveName(e: React.FormEvent) {
     e.preventDefault();
-    await updateProfile({ display_name: name.trim().slice(0, 30) });
-    setMsg("Name saved.");
+    const err = await updateProfile({ display_name: name.trim().slice(0, 30) });
+    setMsg(err ?? "Name saved.");
+    void refresh();
+  }
+
+  async function saveHandle(e: React.FormEvent) {
+    e.preventDefault();
+    const err = await updateProfile({ username: handle });
+    setMsg(err ?? "Username saved.");
+    if (!err) setHandle(normalizeUsername(handle));
     void refresh();
   }
 
@@ -170,6 +180,7 @@ function Board({ today, invite }: { today: string; invite: string | null }) {
                   {b && <span title={b.name}>{b.emoji} </span>}
                   {r.name}
                   {r.isMe && " (you)"}
+                  {r.username && r.username !== r.name.toLowerCase() && <span className="handle">@{r.username}</span>}
                 </span>
                 <span className="pts">{value(r)}</span>
                 {!r.isMe ? (
@@ -193,18 +204,32 @@ function Board({ today, invite }: { today: string; invite: string | null }) {
         <div className="card">
           <h2 className="section-title">Add friends</h2>
           <p>
-            Your friend code: <b className="code">{profile.friend_code}</b>{" "}
+            {profile.username && (
+              <>
+                Your username: <b>@{profile.username}</b> ·{" "}
+              </>
+            )}
+            Friend code: <b className="code">{profile.friend_code}</b>{" "}
             <button className="btn btn--ghost btn--small" onClick={copyInvite}>
               {copied ? "Copied!" : "Copy invite link"}
             </button>
           </p>
           <form onSubmit={add} className="row">
-            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Friend's code" maxLength={6} aria-label="Friend's code" />
-            <button className="btn" disabled={code.trim().length < 6}>Add</button>
+            <input
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="@username or friend code"
+              maxLength={21}
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-label="Friend's username or code"
+            />
+            <button className="btn" disabled={code.trim().replace(/^@/, "").length < 3}>Add</button>
           </form>
           {backendMode === "demo" && (
             <p className="muted">
-              Try adding the demo friend <b>{DEMO_FRIENDS.find((f) => !f.autoAdd)?.friend_code}</b>.
+              Try adding the demo friend <b>@{DEMO_FRIENDS.find((f) => !f.autoAdd)?.username}</b> (or code{" "}
+              <b>{DEMO_FRIENDS.find((f) => !f.autoAdd)?.friend_code}</b>).
             </p>
           )}
           {msg && <p className="muted" role="status">{msg}</p>}
@@ -214,6 +239,27 @@ function Board({ today, invite }: { today: string; invite: string | null }) {
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} aria-label="Display name" />
             <button className="btn btn--ghost">Save</button>
           </form>
+
+          {profile.username !== null && (
+            <>
+              <h2 className="section-title">Username</h2>
+              <form onSubmit={saveHandle} className="row">
+                <span className="field-at" style={{ flex: 1 }}>
+                  <span aria-hidden>@</span>
+                  <input
+                    value={handle}
+                    onChange={(e) => setHandle(e.target.value)}
+                    maxLength={21}
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    aria-label="Username"
+                  />
+                </span>
+                <button className="btn btn--ghost" disabled={normalizeUsername(handle) === profile.username}>Save</button>
+              </form>
+              <p className="muted">Letters, numbers and underscores. Friends can add you with it.</p>
+            </>
+          )}
         </div>
       )}
       <div className="row-center">

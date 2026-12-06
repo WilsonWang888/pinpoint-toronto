@@ -262,3 +262,23 @@ html:has(.dev-toggle) .round-header .eyebrow { white-space: nowrap; overflow: hi
 [data-theme="dark"] .demo-banner { background: #0c2a3e; color: #bae6fd; }
 .btn--small { padding: 0.3rem 0.8rem; font-size: 0.8rem; }
 .card .section-title { margin-top: 0.25rem; }
+
+/* ── Sign-in forms ────────────────────────────── */
+.signin { display: flex; flex-direction: column; gap: 0.6rem; width: 100%; text-align: left; }
+.signin .section-title { margin: 0; }
+.field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; font-weight: 600; color: var(--heading); }
+.field small { font-weight: 400; font-size: 0.8rem; }
+.field-row { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.field-at {
+  display: flex; align-items: center; gap: 0.4rem;
+  background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 0 0.75rem;
+}
+.field-at:focus-within { outline: 2px solid var(--navy-2); outline-offset: 1px; }
+.field-at > span { color: var(--muted); font-weight: 600; }
+.field-at input { border: 0; background: transparent; padding: 0.6rem 0; border-radius: 0; }
+.field-at input:focus { outline: none; }
+.signin-links p { margin: 0.15rem 0; font-size: 0.85rem; color: var(--muted); }
+.signin-or { display: flex; align-items: center; gap: 0.6rem; margin: 0; color: var(--muted); font-size: 0.8rem; }
+.signin-or::before, .signin-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.btn--google span { font-weight: 800; margin-right: 0.5rem; color: #4285f4; }
+.handle { color: var(--muted); font-size: 0.8rem; font-weight: 400; margin-left: 0.3rem; }

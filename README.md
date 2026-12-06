@@ -17,7 +17,7 @@ Toronto. The closer you are, the more points you get: up to 100 a round,
 - **Stats & badges** (14 badges), featured badge, streaks
 - **Settings**: dark mode, sound effects, map zoom speed, install to home screen
 - **PWA**: installable, works offline once visited
-- **Accounts** (email magic link): streaks and history saved across devices, friend codes and invite links, friends leaderboards (today / this week / streaks). Runs as a local demo until Supabase is configured ([docs/SUPABASE.md](docs/SUPABASE.md))
+- **Accounts** (email + password, magic link, optional Google; usernames): streaks and history saved across devices, friend codes and invite links, friends leaderboards (today / this week / streaks). Runs as a local demo until Supabase is configured ([docs/SUPABASE.md](docs/SUPABASE.md))
 - Credits, privacy and terms pages
 
 ## Getting started

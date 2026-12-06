@@ -27,7 +27,7 @@
 ## Platform ✅ (deploy deferred)
 - [x] App icons (incl. maskable + Apple), manifest with shortcuts, install prompt
 - [x] Service worker: offline play, cached tiles and photos
-- [x] Supabase backend (optional): magic-link sign-in, friend codes, friends leaderboard, score sync, RLS ([SUPABASE.md](SUPABASE.md))
+- [x] Supabase backend (optional): email + password or magic-link sign-in, password reset, usernames (add friends by @username), optional Google, friend codes, friends leaderboard, score sync, RLS ([SUPABASE.md](SUPABASE.md))
 - [x] Report-a-problem form (400 chars) on every reveal and in Settings
 - [x] Privacy, terms and credits pages
 - [x] Archive of past puzzles (30 pre-launch samples for now)
@@ -36,7 +36,7 @@
 ## Phase 1: Launch (blockers)
 - [ ] **Name check** before buying a domain: "Pinpoint" is also LinkedIn's daily game and pinpointsf's name
 - [ ] **Hosting**: Vercel + custom domain, env vars in Vercel, Supabase Site URL and redirect URLs
-- [ ] **Email**: Resend SMTP in Supabase, branded magic-link email, raise auth rate limits
+- [ ] **Email**: Resend SMTP in Supabase, branded sign-in, confirmation and reset emails, raise auth rate limits
 - [ ] **Pre-launch cleanup**: remove dev toggle, demo accounts off, `ARCHIVE_SAMPLE_DAYS` to 0, set `LAUNCH_DATE_KEY`
 - [ ] **Content runway**: the schedule ends Jan 2 2027; ~25-40 well-known places per category is 1-2 months before repeats
 - [ ] **Location difficulty audit**: an in-depth review of every daily (tier 1) place to confirm it's the right difficulty: is it well known enough, is the clue fair, is the photo a giveaway or misleading, is the pin and outline accurate. Re-tier anything too obscure or too easy, and decide whether some deep cuts (or one hard round a day) belong in dailies

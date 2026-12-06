@@ -2,6 +2,13 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { MAX_DAILY_SCORE } from "../config";
 import { puzzleNumberFor } from "../daily";
 import type { Backend, Profile, RemoteDay, Session } from "./types";
+import { friendlyAuthError, normalizeUsername, passwordProblem, usernameProblem } from "./validate";
+
+const PROFILE_COLUMNS = "id, display_name, friend_code, featured_badge, username";
+/** Before 0003_usernames.sql has been run. */
+const OLD_PROFILE_COLUMNS = "id, display_name, friend_code, featured_badge";
+
+type Result<T> = PromiseLike<{ data: T | null; error: { code?: string; message: string } | null }>;
 
 /** Real accounts on Supabase. Schema: supabase/migrations/. */
 export function supabaseBackend(url: string, anonKey: string): Backend {
@@ -9,6 +16,18 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
   const sb = () => (client ??= createClient(url, anonKey, { auth: { persistSession: true, detectSessionInUrl: true } }));
   const toSession = (u: { id: string; email?: string } | null | undefined): Session | null =>
     u ? { userId: u.id, email: u.email ?? "" } : null;
+  const origin = () => window.location.origin;
+  let hasUsernames = true;
+  /** Runs a profiles query, falling back to the old columns if usernames aren't migrated yet. */
+  async function withProfileColumns<T>(run: (columns: string) => Result<T>): Promise<T | null> {
+    let r = await run(hasUsernames ? PROFILE_COLUMNS : OLD_PROFILE_COLUMNS);
+    if (hasUsernames && r.error && (r.error.code === "42703" || /username/.test(r.error.message))) {
+      hasUsernames = false;
+      r = await run(OLD_PROFILE_COLUMNS);
+    }
+    return r.data;
+  }
+  const withUsername = (p: Omit<Profile, "username"> & { username?: string | null }): Profile => ({ ...p, username: p.username ?? null });
   const me = async () => (await sb().auth.getUser()).data.user?.id ?? null;
 
   return {
@@ -23,9 +42,50 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
     async sendMagicLink(email) {
       const { error } = await sb().auth.signInWithOtp({
         email,
-        options: { emailRedirectTo: `${window.location.origin}/friends${window.location.search}` },
+        options: { emailRedirectTo: `${origin()}/friends${window.location.search}` },
       });
-      return error?.message ?? null;
+      return error ? friendlyAuthError(error.message) : null;
+    },
+    async signUpWithPassword(email, password, username) {
+      const name = normalizeUsername(username);
+      const problem = usernameProblem(name) ?? passwordProblem(password);
+      if (problem) return { error: problem, needsConfirm: false };
+      const { data, error } = await sb().auth.signUp({
+        email: email.trim(),
+        password,
+        options: { data: { username: name }, emailRedirectTo: `${origin()}/friends${window.location.search}` },
+      });
+      if (error) return { error: friendlyAuthError(error.message), needsConfirm: false };
+      // With email confirmation on, Supabase answers an already-registered email
+      // with a user that has no identities (so it doesn't reveal who has accounts).
+      if (data.user && data.user.identities?.length === 0)
+        return { error: friendlyAuthError("already registered"), needsConfirm: false };
+      return { error: null, needsConfirm: !data.session };
+    },
+    async signInWithPassword(email, password) {
+      const { error } = await sb().auth.signInWithPassword({ email: email.trim(), password });
+      return error ? friendlyAuthError(error.message) : null;
+    },
+    async sendPasswordReset(email) {
+      const { error } = await sb().auth.resetPasswordForEmail(email.trim(), { redirectTo: `${origin()}/reset-password` });
+      return error ? friendlyAuthError(error.message) : null;
+    },
+    async updatePassword(password) {
+      const problem = passwordProblem(password);
+      if (problem) return problem;
+      const { error } = await sb().auth.updateUser({ password });
+      return error ? friendlyAuthError(error.message) : null;
+    },
+    async signInWithGoogle() {
+      const { error } = await sb().auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${origin()}/friends${window.location.search}` },
+      });
+      return error ? friendlyAuthError(error.message) : null;
+    },
+    async usernameAvailable(name) {
+      const { data, error } = await sb().rpc("username_available", { name: normalizeUsername(name) });
+      return !error && data === true;
     },
     async signOut() {
       await sb().auth.signOut();
@@ -34,12 +94,21 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
     async getProfile() {
       const id = await me();
       if (!id) return null;
-      const { data } = await sb().from("profiles").select("id, display_name, friend_code, featured_badge").eq("id", id).single();
-      return (data as Profile) ?? null;
+      const data = await withProfileColumns((c) => sb().from("profiles").select(c).eq("id", id).single<Profile>());
+      return data ? withUsername(data) : null;
     },
     async updateProfile(patch) {
       const id = await me();
-      if (id) await sb().from("profiles").update(patch).eq("id", id);
+      if (!id) return "Sign in first.";
+      if (patch.username !== undefined) {
+        patch = { ...patch, username: normalizeUsername(patch.username ?? "") };
+        const problem = usernameProblem(patch.username!);
+        if (problem) return problem;
+      }
+      const { error } = await sb().from("profiles").update(patch).eq("id", id);
+      if (!error) return null;
+      if (error.code === "23505") return "That username is taken.";
+      return error.message;
     },
 
     async downloadDays() {
@@ -73,8 +142,8 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
     },
     async profiles(ids) {
       if (!ids.length) return [];
-      const { data } = await sb().from("profiles").select("id, display_name, friend_code, featured_badge").in("id", ids);
-      return (data as Profile[]) ?? [];
+      const data = await withProfileColumns((c) => sb().from("profiles").select(c).in("id", ids).returns<Profile[]>());
+      return (data ?? []).map(withUsername);
     },
     async scores(ids, fromKey, toKey) {
       if (!ids.length) return [];
@@ -87,9 +156,9 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
       return (data ?? []).map((s) => ({ userId: s.user_id as string, dateKey: s.date_key as string, total: s.total as number }));
     },
     async addFriend(code) {
-      const { error } = await sb().rpc("add_friend", { code: code.trim().toUpperCase() });
+      const { error } = await sb().rpc("add_friend", { code: code.trim() });
       if (!error) return null;
-      if (/not found/i.test(error.message)) return "No one has that friend code.";
+      if (/not found/i.test(error.message)) return "No one has that friend code or username.";
       if (/own code/i.test(error.message)) return "That's your own code!";
       return error.message;
     },

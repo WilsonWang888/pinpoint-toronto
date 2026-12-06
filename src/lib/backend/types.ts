@@ -10,6 +10,16 @@ export interface Profile {
   display_name: string;
   friend_code: string;
   featured_badge: string | null;
+  /** Public handle, lowercase a-z 0-9 _, 3-20 characters. */
+  username: string | null;
+}
+
+export type ProfilePatch = Partial<Pick<Profile, "display_name" | "featured_badge" | "username">>;
+
+export interface SignUpResult {
+  error: string | null;
+  /** True when the account exists but the email address still has to be confirmed. */
+  needsConfirm: boolean;
 }
 
 /** A finished day as stored on the server (no archive games). */
@@ -33,10 +43,23 @@ export interface Backend {
   sendMagicLink(email: string): Promise<string | null>;
   /** Demo only: pretend the emailed link was clicked. */
   completeDemoSignIn?(): Promise<void>;
+  signUpWithPassword(email: string, password: string, username: string): Promise<SignUpResult>;
+  /** Returns an error message, or null on success. */
+  signInWithPassword(email: string, password: string): Promise<string | null>;
+  /** Emails a link to /reset-password. Returns an error message, or null. */
+  sendPasswordReset(email: string): Promise<string | null>;
+  /** Demo only: pretend the emailed reset link was clicked (signs in for the reset). */
+  completeDemoReset?(): Promise<void>;
+  /** Sets a new password for the signed-in user. Returns an error message, or null. */
+  updatePassword(password: string): Promise<string | null>;
+  /** Redirects to Google. Returns an error message if it couldn't start. */
+  signInWithGoogle(): Promise<string | null>;
+  usernameAvailable(name: string): Promise<boolean>;
   signOut(): Promise<void>;
 
   getProfile(): Promise<Profile | null>;
-  updateProfile(patch: Partial<Pick<Profile, "display_name" | "featured_badge">>): Promise<void>;
+  /** Returns an error message (e.g. username taken), or null on success. */
+  updateProfile(patch: ProfilePatch): Promise<string | null>;
 
   /** Your finished days on the server. */
   downloadDays(): Promise<RemoteDay[]>;
@@ -46,7 +69,7 @@ export interface Backend {
   friendIds(): Promise<string[]>;
   profiles(ids: string[]): Promise<Profile[]>;
   scores(ids: string[], fromKey: string, toKey: string): Promise<RemoteScore[]>;
-  /** Returns an error message, or null on success. */
+  /** Friend code or @username. Returns an error message, or null on success. */
   addFriend(code: string): Promise<string | null>;
   removeFriend(id: string): Promise<void>;
 

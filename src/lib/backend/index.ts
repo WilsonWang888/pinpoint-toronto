@@ -14,13 +14,15 @@ import { placeById } from "@/data/places";
 import { loadState, type DayRecord, updateState } from "../storage";
 import { demoBackend } from "./demo";
 import { supabaseBackend } from "./supabase";
-import type { Backend, Profile, RemoteDay, Session } from "./types";
+import type { Backend, ProfilePatch, RemoteDay, Session, SignUpResult } from "./types";
 
-export type { Profile, Session } from "./types";
+export type { Profile, ProfilePatch, Session } from "./types";
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const DEMO_OFF = process.env.NEXT_PUBLIC_DEMO_ACCOUNTS === "0";
+/** Show "Continue with Google" (enable the Google provider in Supabase first; see docs/SUPABASE.md). */
+export const googleSignInEnabled = process.env.NEXT_PUBLIC_AUTH_GOOGLE === "1";
 
 let backend: Backend | null | undefined;
 export function getBackend(): Backend | null {
@@ -51,13 +53,21 @@ export function useSession(): Session | null | undefined {
   return session;
 }
 
-export const sendMagicLink = (email: string) =>
-  getBackend()?.sendMagicLink(email) ?? Promise.resolve("Accounts aren't set up on this site.");
+const OFF = "Accounts aren't set up on this site.";
+export const sendMagicLink = (email: string) => getBackend()?.sendMagicLink(email) ?? Promise.resolve(OFF);
 export const completeDemoSignIn = () => getBackend()?.completeDemoSignIn?.() ?? Promise.resolve();
+export const signUpWithPassword = (email: string, password: string, username: string): Promise<SignUpResult> =>
+  getBackend()?.signUpWithPassword(email, password, username) ?? Promise.resolve({ error: OFF, needsConfirm: false });
+export const signInWithPassword = (email: string, password: string) =>
+  getBackend()?.signInWithPassword(email, password) ?? Promise.resolve(OFF);
+export const sendPasswordReset = (email: string) => getBackend()?.sendPasswordReset(email) ?? Promise.resolve(OFF);
+export const completeDemoReset = () => getBackend()?.completeDemoReset?.() ?? Promise.resolve();
+export const updatePassword = (password: string) => getBackend()?.updatePassword(password) ?? Promise.resolve(OFF);
+export const signInWithGoogle = () => getBackend()?.signInWithGoogle() ?? Promise.resolve(OFF);
+export const usernameAvailable = (name: string) => getBackend()?.usernameAvailable(name) ?? Promise.resolve(false);
 export const signOut = () => getBackend()?.signOut() ?? Promise.resolve();
 export const getProfile = () => getBackend()?.getProfile() ?? Promise.resolve(null);
-export const updateProfile = (patch: Partial<Pick<Profile, "display_name" | "featured_badge">>) =>
-  getBackend()?.updateProfile(patch) ?? Promise.resolve();
+export const updateProfile = (patch: ProfilePatch) => getBackend()?.updateProfile(patch) ?? Promise.resolve(OFF);
 export const addFriend = (code: string) => getBackend()?.addFriend(code) ?? Promise.resolve("Not available");
 export const removeFriend = (id: string) => getBackend()?.removeFriend(id) ?? Promise.resolve();
 export const submitReport = (r: { placeId?: string; message: string; page: string }) =>
@@ -123,6 +133,7 @@ export async function syncHistory(): Promise<{ downloaded: number; uploaded: num
 export interface LeaderboardRow {
   userId: string;
   name: string;
+  username: string | null;
   badge: string | null;
   isMe: boolean;
   /** Today's total, or null if not played yet. */
@@ -156,7 +167,8 @@ export async function leaderboard(todayKey: string): Promise<LeaderboardRow[]> {
       const week = [...mine].filter(([d]) => d >= weekStart);
       return {
         userId: p.id,
-        name: p.display_name || "Anonymous",
+        name: p.display_name || p.username || "Anonymous",
+        username: p.username,
         badge: p.featured_badge,
         isMe: p.id === s.userId,
         today: mine.get(todayKey) ?? null,

@@ -1,58 +1,215 @@
 "use client";
 
-import { useState } from "react";
-import { backendMode, completeDemoSignIn, sendMagicLink } from "@/lib/backend";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useState } from "react";
+import {
+  backendMode,
+  completeDemoReset,
+  completeDemoSignIn,
+  googleSignInEnabled,
+  sendMagicLink,
+  sendPasswordReset,
+  signInWithGoogle,
+  signInWithPassword,
+  signUpWithPassword,
+  usernameAvailable,
+} from "@/lib/backend";
+import { MIN_PASSWORD, normalizeUsername, usernameProblem } from "@/lib/backend/validate";
 
-/** Email magic-link sign-in. In demo mode the "email" is a button on screen. */
-export default function SignInForm({ compact = false }: { compact?: boolean }) {
+export type SignInMode = "signin" | "signup" | "forgot" | "link";
+type Sent = null | "link" | "reset" | "confirm";
+
+/**
+ * Email + password accounts, with a magic link ("email me a link instead"),
+ * password reset and, when enabled, Google. In demo mode the "emails" are
+ * buttons on screen.
+ */
+export default function SignInForm({ initialMode = "signin" }: { initialMode?: SignInMode }) {
+  const router = useRouter();
+  const id = useId();
+  const [mode, setMode] = useState<SignInMode>(initialMode);
   const [email, setEmail] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const [password, setPassword] = useState("");
+  const [username, setUsername] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState<Sent>(null);
+  const [available, setAvailable] = useState<{ name: string; ok: boolean } | null>(null);
 
-  async function send(e: React.FormEvent) {
-    e.preventDefault();
-    setState("sending");
-    const err = await sendMagicLink(email);
-    setError(err);
-    setState(err ? "idle" : "sent");
+  const uname = normalizeUsername(username);
+  const unameProblem = uname ? usernameProblem(uname) : null;
+
+  // Check the username as it's typed (debounced).
+  useEffect(() => {
+    if (mode !== "signup" || !uname || unameProblem) return;
+    const t = setTimeout(() => usernameAvailable(uname).then((ok) => setAvailable({ name: uname, ok })), 350);
+    return () => clearTimeout(t);
+  }, [mode, uname, unameProblem]);
+
+  function go(next: SignInMode) {
+    setMode(next);
+    setError(null);
   }
 
-  if (state === "sent") {
-    return backendMode === "demo" ? (
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    let err: string | null = null;
+    if (mode === "signin") {
+      err = await signInWithPassword(email, password);
+    } else if (mode === "signup") {
+      const r = await signUpWithPassword(email, password, uname);
+      err = r.error;
+      if (!err && r.needsConfirm) setSent("confirm");
+    } else if (mode === "forgot") {
+      err = await sendPasswordReset(email);
+      if (!err) setSent("reset");
+    } else {
+      err = await sendMagicLink(email);
+      if (!err) setSent("link");
+    }
+    setError(err);
+    setBusy(false);
+  }
+
+  async function google() {
+    setError(await signInWithGoogle());
+  }
+
+  if (sent) {
+    const demo = backendMode === "demo";
+    const what = sent === "link" ? "a sign-in link" : sent === "reset" ? "a link to reset your password" : "a link to confirm your account";
+    return (
       <div className="signin-sent">
         <p>
-          📬 <b>Demo mode:</b> on the real site we&apos;d email a sign-in link to <b>{email}</b>.
+          📬 {demo ? <><b>Demo mode:</b> on the real site we&apos;d email {what} to <b>{email}</b>.</> : <>Check <b>{email}</b> for {what}.</>}
+          {!demo && sent === "confirm" && " Once you've confirmed, you're signed in."}
+          {!demo && sent === "link" && " You can close this tab; the link signs you in."}
         </p>
-        <button className="btn" onClick={() => completeDemoSignIn()}>
-          Open the sign-in link
-        </button>
-        <button className="linkish" onClick={() => setState("idle")}>Use a different email</button>
-      </div>
-    ) : (
-      <div className="signin-sent">
-        <p>
-          📬 Check <b>{email}</b> for a sign-in link. You can close this tab; the link signs you in.
-        </p>
-        <button className="linkish" onClick={() => setState("idle")}>Use a different email</button>
+        {demo && sent === "link" && (
+          <button className="btn" onClick={() => completeDemoSignIn()}>Open the sign-in link</button>
+        )}
+        {demo && sent === "reset" && (
+          <button className="btn" onClick={() => completeDemoReset().then(() => router.push("/reset-password"))}>
+            Open the reset link
+          </button>
+        )}
+        <button className="linkish" onClick={() => { setSent(null); go("signin"); }}>Back to sign in</button>
       </div>
     );
   }
 
+  const title = { signin: "Sign in", signup: "Create an account", forgot: "Reset your password", link: "Get a sign-in link" }[mode];
+  const button = busy
+    ? "One moment…"
+    : { signin: "Sign in", signup: "Create account", forgot: "Email me a reset link", link: "Email me a sign-in link" }[mode];
+  const signupBlocked = mode === "signup" && (!!unameProblem || (available?.name === uname && !available.ok));
+
   return (
-    <form onSubmit={send} className={compact ? "row" : "stack"}>
-      <input
-        type="email"
-        required
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        placeholder="you@example.com"
-        autoComplete="email"
-        aria-label="Email address"
-      />
-      <button className="btn" disabled={state === "sending"}>
-        {state === "sending" ? "Sending…" : compact ? "Sign in" : "Email me a sign-in link"}
-      </button>
-      {error && <p className="error">{error}</p>}
-    </form>
+    <div className="signin">
+      <h2 className="section-title">{title}</h2>
+
+      {googleSignInEnabled && (mode === "signin" || mode === "signup") && (
+        <>
+          <button type="button" className="btn btn--ghost btn--google" onClick={google}>
+            <span aria-hidden>G</span> Continue with Google
+          </button>
+          <p className="signin-or"><span>or</span></p>
+        </>
+      )}
+
+      <form onSubmit={submit} className="stack">
+        {mode === "signup" && (
+          <div className="field">
+            <label htmlFor={`${id}-user`}>Username</label>
+            <span className="field-at">
+              <span aria-hidden>@</span>
+              <input
+                id={`${id}-user`}
+                aria-describedby={`${id}-user-hint`}
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="yourname"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={21}
+              />
+            </span>
+            <small id={`${id}-user-hint`} aria-live="polite" className={unameProblem || (available?.name === uname && !available.ok) ? "error" : "muted"}>
+              {!uname
+                ? "What friends see on leaderboards, and can use to add you."
+                : unameProblem ??
+                  (available?.name === uname ? (available.ok ? `✓ @${uname} is available` : `@${uname} is taken`) : "Checking…")}
+            </small>
+          </div>
+        )}
+
+        <div className="field">
+          <label htmlFor={`${id}-email`}>Email</label>
+          <input
+            id={`${id}-email`}
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            autoComplete="email"
+          />
+        </div>
+
+        {(mode === "signin" || mode === "signup") && (
+          <div className="field">
+            <span className="field-row">
+              <label htmlFor={`${id}-pw`}>Password</label>
+              {mode === "signin" && (
+                <button type="button" className="linkish" onClick={() => go("forgot")}>Forgot password?</button>
+              )}
+            </span>
+            <span className="field-at">
+              <input
+                id={`${id}-pw`}
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={mode === "signup" ? MIN_PASSWORD : undefined}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              />
+              <button
+                type="button"
+                className="linkish"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                onClick={() => setShowPassword((v) => !v)}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </span>
+            {mode === "signup" && <small className="muted">At least {MIN_PASSWORD} characters.</small>}
+          </div>
+        )}
+
+        <button className="btn" disabled={busy || signupBlocked}>{button}</button>
+        {error && <p className="error" role="alert">{error}</p>}
+      </form>
+
+      <div className="signin-links">
+        {mode === "signin" && (
+          <>
+            <p>New here? <button className="linkish" onClick={() => go("signup")}>Create an account</button></p>
+            <p><button className="linkish" onClick={() => go("link")}>Email me a sign-in link instead</button></p>
+          </>
+        )}
+        {mode === "signup" && (
+          <p>Already have an account? <button className="linkish" onClick={() => go("signin")}>Sign in</button></p>
+        )}
+        {(mode === "forgot" || mode === "link") && (
+          <p><button className="linkish" onClick={() => go("signin")}>Back to sign in with a password</button></p>
+        )}
+      </div>
+    </div>
   );
 }

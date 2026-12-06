@@ -71,4 +71,61 @@ describe("demo accounts", () => {
     await syncDay({ ...day(addDays(today, -5), 500), archived: true });
     expect((await b.downloadDays()).some((d) => d.dateKey === addDays(today, -5))).toBe(false);
   });
+
+  it("creates password accounts with usernames, resets passwords and adds friends by username", async () => {
+    const b = await import("@/lib/backend");
+    const { leaderboard } = b;
+    const { dateKeyFor } = await import("@/lib/daily");
+    const backend = b.getBackend()!;
+    await b.signOut();
+
+    // Validation and taken usernames/emails.
+    expect((await b.signUpWithPassword("ana@example.com", "short", "ana")).error).toMatch(/8 characters/);
+    expect((await b.signUpWithPassword("ana@example.com", "longenough", "a!")).error).toMatch(/3 characters|letters/);
+    expect((await b.signUpWithPassword("ana@example.com", "longenough", "Maya")).error).toMatch(/taken/);
+    expect((await b.signUpWithPassword("wilson@example.com", "longenough", "wilson2")).error).toMatch(/already an account/);
+    expect(await b.usernameAvailable("maya")).toBe(false);
+    expect(await b.usernameAvailable("@Ana_TO")).toBe(true);
+
+    // Sign up: signed in straight away in the demo, username normalized.
+    expect(await b.signUpWithPassword("Ana@Example.com", "longenough", "@Ana_TO")).toEqual({ error: null, needsConfirm: false });
+    expect((await backend.getSession())?.email).toBe("ana@example.com");
+    const me = await b.getProfile();
+    expect(me?.username).toBe("ana_to");
+    expect(me?.display_name).toBe("ana_to");
+
+    // Sign out and back in with the password.
+    await b.signOut();
+    expect(await b.signInWithPassword("ana@example.com", "wrong-password")).toMatch(/Wrong email or password/);
+    expect(await b.signInWithPassword("ANA@example.com ", "longenough")).toBeNull();
+
+    // Forgot password: the reset link signs you in, then you pick a new one.
+    await b.signOut();
+    expect(await b.sendPasswordReset("ana@example.com")).toBeNull();
+    await b.completeDemoReset();
+    expect((await backend.getSession())?.email).toBe("ana@example.com");
+    expect(await b.updatePassword("1234")).toMatch(/8 characters/);
+    expect(await b.updatePassword("a-new-password")).toBeNull();
+    await b.signOut();
+    expect(await b.signInWithPassword("ana@example.com", "longenough")).toMatch(/Wrong/);
+    expect(await b.signInWithPassword("ana@example.com", "a-new-password")).toBeNull();
+
+    // Usernames can change, but not to someone else's.
+    expect(await b.updateProfile({ username: "priya" })).toMatch(/taken/);
+    expect(await b.updateProfile({ username: "AnaB" })).toBeNull();
+    expect((await b.getProfile())?.username).toBe("anab");
+
+    // Add friends by @username (or code); usernames show on the leaderboard.
+    expect(await b.addFriend("@nobody_here")).toMatch(/No one/);
+    expect(await b.addFriend("@Samir")).toBeNull();
+    const rows = await leaderboard(dateKeyFor(new Date()));
+    expect(rows.find((r) => r.name === "Samir")?.username).toBe("samir");
+    expect(rows.find((r) => r.isMe)?.username).toBe("anab");
+
+    // Magic-link users get a username made from their email.
+    await b.signOut();
+    await b.sendMagicLink("new.person+toronto@example.com");
+    await b.completeDemoSignIn();
+    expect((await b.getProfile())?.username).toBe("newpersontoron");
+  });
 });
