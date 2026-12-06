@@ -35,6 +35,67 @@ export interface RemoteScore {
   total: number;
 }
 
+export interface AccountExport {
+  email: string;
+  profile: Profile | null;
+  friends: { display_name: string; username: string | null }[];
+  scores: { date_key: string; puzzle_number: number; total: number; results: unknown; created_at: string }[];
+  reports: { created_at: string; place_id: string | null; page: string | null; message: string }[];
+  events: { created_at: string; name: string; props: unknown; path: string | null }[];
+}
+
+export interface AdminReport {
+  id: number;
+  created_at: string;
+  place_id: string | null;
+  page: string | null;
+  message: string;
+  resolved: boolean;
+}
+
+export interface AdminError {
+  id: number;
+  created_at: string;
+  message: string;
+  stack: string | null;
+  path: string | null;
+  user_agent: string | null;
+  source: string | null;
+  resolved: boolean;
+}
+
+export interface AdminOverview {
+  accounts: number;
+  accounts_7d: number;
+  scores_today: number;
+  open_reports: number;
+  errors_24h: number;
+  visitors_7d: number;
+}
+
+/** One row of admin_engagement(): events per day and name. */
+export interface EngagementRow {
+  d: string;
+  event: string;
+  n: number;
+  visitors: number;
+}
+
+export interface LoggedEvent {
+  anon_id: string;
+  name: string;
+  props: Record<string, string | number | boolean | null>;
+  path: string;
+}
+
+export interface LoggedError {
+  message: string;
+  stack: string | null;
+  path: string;
+  user_agent: string;
+  source: string;
+}
+
 export interface Backend {
   mode: "supabase" | "demo";
   getSession(): Promise<Session | null>;
@@ -74,4 +135,21 @@ export interface Backend {
   removeFriend(id: string): Promise<void>;
 
   submitReport(r: { placeId?: string; message: string; page: string }): Promise<boolean>;
+
+  /** Permanently deletes the signed-in account and its server data. Returns an error message, or null. */
+  deleteAccount(): Promise<string | null>;
+  /** Everything the server holds about the signed-in player. */
+  exportAccount(): Promise<AccountExport | null>;
+
+  /** Fire-and-forget; works signed out too. */
+  logEvents(events: LoggedEvent[]): Promise<void>;
+  logError(e: LoggedError): Promise<void>;
+
+  isAdmin(): Promise<boolean>;
+  adminOverview(): Promise<AdminOverview | null>;
+  adminEngagement(days: number): Promise<EngagementRow[]>;
+  adminReports(): Promise<AdminReport[]>;
+  setReportResolved(id: number, resolved: boolean): Promise<void>;
+  adminErrors(): Promise<AdminError[]>;
+  setErrorResolved(id: number, resolved: boolean): Promise<void>;
 }

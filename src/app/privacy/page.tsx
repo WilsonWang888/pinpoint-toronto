@@ -12,8 +12,9 @@ export default function Privacy() {
         <p className="muted">Last updated December 2026.</p>
         <h2>Without an account</h2>
         <p>
-          Your scores, streak, badges and settings are saved only in your browser (local storage). Nothing about
-          your games is sent to us. Clearing your browser data erases them.
+          Your scores, streak, badges and settings are saved only in your browser (local storage). Clearing your
+          browser data erases them. The only things sent to us are the anonymous usage stats and error reports
+          described below.
         </p>
         <h2>With an account</h2>
         <p>
@@ -27,20 +28,35 @@ export default function Privacy() {
         </p>
         <h2>Problem reports</h2>
         <p>If you send a report, we store your message, the page and place it was about, and the time.</p>
+        <h2>Anonymous usage stats</h2>
+        <p>
+          To see which features get used, the game records events such as &ldquo;opened a page&rdquo;,
+          &ldquo;finished a puzzle (score)&rdquo;, &ldquo;shared a result&rdquo; or &ldquo;signed up&rdquo;, with the page,
+          the site you came from (domain only) and a random id stored in your browser. If you&apos;re signed in, events
+          are linked to your account. We don&apos;t record IP addresses, names or emails with them, and we never sell
+          or share them. Turn this off any time in <Link href="/settings">Settings → Your data</Link>; it&apos;s also off
+          if your browser sends Global Privacy Control or Do Not Track.
+        </p>
+        <h2>Error reports</h2>
+        <p>
+          If the game crashes, it sends us the error message, the page and your browser version so we can fix it.
+        </p>
         <h2>Third parties</h2>
         <p>
           The map loads tiles from OpenFreeMap and photos from Wikimedia Commons, so those services see your IP
           address like any website you visit. We don&apos;t use ads or tracking cookies.
         </p>
-        <h2>Deleting your data</h2>
+        <h2>Getting or deleting your data</h2>
         <p>
-          {CONTACT_EMAIL ? (
+          In <Link href="/settings">Settings → Your data</Link> you can download everything we hold about you (and
+          everything saved in your browser) as a file, and permanently delete your account. Deleting removes your
+          sign-in, username, friends and saved scores straight away; problem reports and usage events are kept
+          without any link to you.
+          {CONTACT_EMAIL && (
             <>
-              Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and we&apos;ll delete your account
-              and scores.
+              {" "}
+              Questions? Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
             </>
-          ) : (
-            "Contact us and we'll delete your account and scores."
           )}
         </p>
         <Link href="/" className="link">Home</Link>

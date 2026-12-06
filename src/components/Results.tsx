@@ -11,6 +11,7 @@ import type { DailyPuzzle, RoundResult } from "@/lib/types";
 import { badgeById } from "@/lib/badges";
 import Countdown from "./Countdown";
 import TodayMap from "./TodayMap";
+import { track } from "@/lib/analytics";
 
 interface Props {
   puzzle: DailyPuzzle;
@@ -48,6 +49,7 @@ export default function Results({ puzzle, results, isRecord, newBadges, isToday,
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
+    if (!dev) track("share", { date: puzzle.dateKey, total });
   }
 
   return (

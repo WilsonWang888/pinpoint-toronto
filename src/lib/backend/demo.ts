@@ -1,6 +1,6 @@
 import { addDays, dateKeyFor } from "../daily";
 import { hashString, mulberry32 } from "../random";
-import type { Backend, Profile, RemoteDay, Session } from "./types";
+import type { AdminError, AdminReport, Backend, LoggedError, LoggedEvent, Profile, RemoteDay, Session } from "./types";
 import { looksLikeEmail, normalizeUsername, passwordProblem, usernameProblem } from "./validate";
 
 /**
@@ -8,6 +8,7 @@ import { looksLikeEmail, normalizeUsername, passwordProblem, usernameProblem } f
  * until Supabase is set up. Sign-in "emails" a link you click on screen,
  * and a few demo friends with made-up scores make the leaderboards look real.
  * Passwords work too (stored as a hash in this browser; it's only a demo).
+ * Every signed-in demo account can open the admin page.
  */
 
 const KEY = "pinpoint-toronto:demo-backend";
@@ -25,7 +26,9 @@ interface DemoDb {
   pendingReset?: string | null;
   friendships: [string, string][];
   scores: Record<string, Record<string, RemoteDay>>;
-  reports: { placeId?: string; message: string; page: string; at: string }[];
+  reports: { placeId?: string; message: string; page: string; at: string; userId?: string | null; resolved?: boolean }[];
+  events?: (LoggedEvent & { at: string; userId: string | null })[];
+  errors?: (LoggedError & { at: string; resolved?: boolean })[];
 }
 
 /** Demo friends. The first three are added when you first sign in; add Samir with his code. */
@@ -291,9 +294,107 @@ export function demoBackend(): Backend {
 
     async submitReport(r) {
       const db = load();
-      db.reports.push({ ...r, at: new Date().toISOString() });
+      db.reports.push({ ...r, at: new Date().toISOString(), userId: db.session, resolved: false });
       save(db);
       return true;
+    },
+
+    async deleteAccount() {
+      await wait();
+      const db = load();
+      const id = db.session;
+      if (!id) return "Sign in first.";
+      delete db.users[id];
+      delete db.scores[id];
+      db.friendships = db.friendships.filter(([a, b]) => a !== id && b !== id);
+      for (const r of db.reports) if (r.userId === id) r.userId = null;
+      for (const e of db.events ?? []) if (e.userId === id) e.userId = null;
+      db.session = null;
+      save(db);
+      notify();
+      return null;
+    },
+    async exportAccount() {
+      const db = load();
+      const id = db.session;
+      if (!id) return null;
+      const u = db.users[id];
+      const friendIds = db.friendships.filter(([a]) => a === id).map(([, b]) => b);
+      return {
+        email: u.email,
+        profile: profileOf(u),
+        friends: friendIds.filter((f) => db.users[f]).map((f) => ({ display_name: db.users[f].display_name, username: db.users[f].username ?? null })),
+        scores: Object.values(db.scores[id] ?? {}).map((d) => ({ date_key: d.dateKey, puzzle_number: 0, total: d.total, results: d.results, created_at: "" })),
+        reports: db.reports.filter((r) => r.userId === id).map((r) => ({ created_at: r.at, place_id: r.placeId ?? null, page: r.page, message: r.message })),
+        events: (db.events ?? []).filter((e) => e.userId === id).map((e) => ({ created_at: e.at, name: e.name, props: e.props, path: e.path })),
+      };
+    },
+
+    async logEvents(events) {
+      const db = load();
+      const at = new Date().toISOString();
+      db.events = [...(db.events ?? []), ...events.map((e) => ({ ...e, at, userId: db.session }))].slice(-1000);
+      save(db);
+    },
+    async logError(e) {
+      const db = load();
+      db.errors = [...(db.errors ?? []), { ...e, at: new Date().toISOString(), resolved: false }].slice(-200);
+      save(db);
+    },
+
+    async isAdmin() {
+      return !!load().session;
+    },
+    async adminOverview() {
+      const db = load();
+      const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
+      const dayAgo = new Date(Date.now() - 864e5).toISOString();
+      const today = dateKeyFor(new Date());
+      return {
+        accounts: Object.keys(db.users).length,
+        accounts_7d: Object.keys(db.users).filter((u) => !u.startsWith("demo-") || u.startsWith("demo-user-")).length,
+        scores_today: Object.values(db.scores).filter((days) => days[today]).length,
+        open_reports: db.reports.filter((r) => !r.resolved).length,
+        errors_24h: (db.errors ?? []).filter((e) => e.at >= dayAgo).length,
+        visitors_7d: new Set((db.events ?? []).filter((e) => e.at >= weekAgo).map((e) => e.anon_id)).size,
+      };
+    },
+    async adminEngagement(days) {
+      const db = load();
+      const from = addDays(dateKeyFor(new Date()), -days + 1);
+      const groups = new Map<string, { d: string; event: string; n: number; ids: Set<string> }>();
+      for (const e of db.events ?? []) {
+        const d = dateKeyFor(new Date(e.at));
+        if (d < from) continue;
+        const g = groups.get(`${d}|${e.name}`) ?? { d, event: e.name, n: 0, ids: new Set<string>() };
+        g.n++;
+        g.ids.add(e.anon_id);
+        groups.set(`${d}|${e.name}`, g);
+      }
+      return [...groups.values()]
+        .map((g) => ({ d: g.d, event: g.event, n: g.n, visitors: g.ids.size }))
+        .sort((a, b) => b.d.localeCompare(a.d) || a.event.localeCompare(b.event));
+    },
+    async adminReports() {
+      return load()
+        .reports.map((r, i): AdminReport => ({ id: i, created_at: r.at, place_id: r.placeId ?? null, page: r.page, message: r.message, resolved: !!r.resolved }))
+        .sort((a, b) => Number(a.resolved) - Number(b.resolved) || b.created_at.localeCompare(a.created_at));
+    },
+    async setReportResolved(id, resolved) {
+      const db = load();
+      if (db.reports[id]) db.reports[id].resolved = resolved;
+      save(db);
+    },
+    async adminErrors() {
+      return (load().errors ?? [])
+        .map((e, i): AdminError => ({ id: i, created_at: e.at, message: e.message, stack: e.stack, path: e.path, user_agent: e.user_agent, source: e.source, resolved: !!e.resolved }))
+        .sort((a, b) => Number(a.resolved) - Number(b.resolved) || b.created_at.localeCompare(a.created_at));
+    },
+    async setErrorResolved(id, resolved) {
+      const db = load();
+      const e = db.errors?.[id];
+      if (e) e.resolved = resolved;
+      save(db);
     },
   };
 }

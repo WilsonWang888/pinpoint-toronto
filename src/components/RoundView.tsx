@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORY_LABELS, MAX_ROUND_SCORE } from "@/lib/config";
 import { formatDistance } from "@/lib/geo";
 import { useSettings } from "@/lib/settings";
@@ -33,6 +33,13 @@ export default function RoundView({ place, left, right, result, onSubmit, onNext
   const [reporting, setReporting] = useState(false);
   const { settings } = useSettings();
   const shown = result?.guess ?? guess;
+  const heading = useRef<HTMLElement>(null);
+  const [keyboardHint, setKeyboardHint] = useState("");
+
+  // New round: move focus to the top so screen readers start at the clue.
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, []);
 
   const markers = useMemo<MapMarker[]>(() => {
     const m: MapMarker[] = [];
@@ -49,6 +56,7 @@ export default function RoundView({ place, left, right, result, onSubmit, onNext
 
   function pick(p: LatLng) {
     setGuess(p);
+    setKeyboardHint(guess ? "Guess moved." : "Guess placed.");
     playSfx("pin", settings.sound);
   }
 
@@ -59,7 +67,7 @@ export default function RoundView({ place, left, right, result, onSubmit, onNext
 
   return (
     <div className="game">
-      <header className="round-header">
+      <header className="round-header" ref={heading} tabIndex={-1}>
         <span className="eyebrow">{left}</span>
         {right && <span className="eyebrow">{right}</span>}
       </header>
@@ -76,13 +84,22 @@ export default function RoundView({ place, left, right, result, onSubmit, onNext
 
       {!result ? (
         <div className="action-bar">
-          <span className="muted">{guess ? "Adjust or lock it in" : "Tap the map to place your guess"}</span>
+          <span className="muted" aria-live="polite">
+            {guess ? "Adjust or lock it in" : "Tap the map to place your guess"}
+            <span className="sr-only">
+              {guess ? ` ${keyboardHint} Press Submit guess to lock it in.` : " or focus the map, move with the arrow keys and press Enter."}
+            </span>
+          </span>
           <button className="btn" disabled={!guess} onClick={submit}>
             Submit guess
           </button>
         </div>
       ) : (
         <div className="action-bar reveal">
+          <p className="sr-only" role="status">
+            {result.score} of {MAX_ROUND_SCORE} points,{" "}
+            {result.distanceM === 0 ? "right on it" : `${formatDistance(result.distanceM)} away`}. The answer was {place.name}.
+          </p>
           <div>
             <strong>
               {result.score}/{MAX_ROUND_SCORE}

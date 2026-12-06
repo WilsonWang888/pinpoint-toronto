@@ -15,6 +15,7 @@ import {
   usernameAvailable,
 } from "@/lib/backend";
 import { MIN_PASSWORD, normalizeUsername, usernameProblem } from "@/lib/backend/validate";
+import { track } from "@/lib/analytics";
 
 export type SignInMode = "signin" | "signup" | "forgot" | "link";
 type Sent = null | "link" | "reset" | "confirm";
@@ -59,22 +60,31 @@ export default function SignInForm({ initialMode = "signin" }: { initialMode?: S
     let err: string | null = null;
     if (mode === "signin") {
       err = await signInWithPassword(email, password);
+      if (!err) track("sign_in", { method: "password" });
     } else if (mode === "signup") {
       const r = await signUpWithPassword(email, password, uname);
       err = r.error;
+      if (!err) track("sign_up", { method: "password", needs_confirm: r.needsConfirm });
       if (!err && r.needsConfirm) setSent("confirm");
     } else if (mode === "forgot") {
       err = await sendPasswordReset(email);
-      if (!err) setSent("reset");
+      if (!err) {
+        setSent("reset");
+        track("password_reset_sent");
+      }
     } else {
       err = await sendMagicLink(email);
-      if (!err) setSent("link");
+      if (!err) {
+        setSent("link");
+        track("magic_link_sent");
+      }
     }
     setError(err);
     setBusy(false);
   }
 
   async function google() {
+    track("sign_in", { method: "google" });
     setError(await signInWithGoogle());
   }
 

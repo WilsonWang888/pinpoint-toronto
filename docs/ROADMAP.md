@@ -40,20 +40,22 @@
 - [ ] **Pre-launch cleanup**: remove dev toggle, demo accounts off, `ARCHIVE_SAMPLE_DAYS` to 0, set `LAUNCH_DATE_KEY`
 - [ ] **Content runway**: the schedule ends Jan 2 2027; ~25-40 well-known places per category is 1-2 months before repeats
 - [ ] **Location difficulty audit**: an in-depth review of every daily (tier 1) place to confirm it's the right difficulty: is it well known enough, is the clue fair, is the photo a giveaway or misleading, is the pin and outline accurate. Re-tier anything too obscure or too easy, and decide whether some deep cuts (or one hard round a day) belong in dailies
-- [ ] **Account deletion and data export** (expected under PIPEDA, and by app stores later)
-- [ ] **Monitoring**: error tracking (Sentry), uptime check
+- [x] **Account deletion and data export**: Settings → Your data
+- [x] **Error logging**: error boundaries + client errors on /admin (Sentry-ready)
+- [ ] **Monitoring**: Sentry account (optional), uptime check
 - [ ] **CI**: GitHub Actions running typecheck, lint and tests on push
 
 ## Phase 2: Polish
 - [ ] UI polish / overhaul
-- [ ] Accessibility: keyboard play, screen-reader labels, colour-blind-safe category colours, reduced motion
+- [x] Accessibility: keyboard play (arrows + Enter on the map), screen-reader labels and announcements, accessible dialogs, colour-blind-safe category colours, text contrast, reduced motion; axe scan clean
 - [ ] Real-device mobile testing and a Lighthouse pass
 - [ ] Self-host photo thumbnails instead of hotlinking Wikimedia; fallback if OpenFreeMap tiles are down
 
 ## Phase 3: Grow
-- [ ] Engagement logging: privacy-friendly analytics (PostHog or Plausible), events for start, finish, share, sign-in; update the privacy page
+- [x] Engagement logging: first-party events in Supabase (opt-out in Settings, respects GPC/DNT), summarized on /admin; privacy page updated
 - [ ] Daily reminders: web push and/or opt-in email (CASL consent)
-- [ ] Admin page: read problem reports, edit places and schedule without code changes
+- [x] Admin page: engagement, problem reports and errors with resolve buttons
+- [ ] Admin: edit places and schedule without code changes
 - [ ] More content: inner suburbs, tier-2 neighbourhood outlines, photos for eats and intersections, closures check every few months
 - [ ] Launch push: r/toronto, BlogTO/Narcity, social accounts
 

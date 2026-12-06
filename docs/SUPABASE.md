@@ -29,7 +29,13 @@ friends leaderboard and problem reports.
    `supabase/migrations/0001_init.sql`, and run it. Then do the same with
    `supabase/migrations/0002_grants.sql` (permissions for the app) and
    `supabase/migrations/0003_usernames.sql` (usernames; gives existing accounts
-   one based on their email). Run each file once, in order.
+   one based on their email) and `supabase/migrations/0004_account_admin_logging.sql`
+   (account deletion, admin role, usage stats, error logging). Run each file
+   once, in order. Then make yourself an admin:
+
+   ```sql
+   update public.profiles set is_admin = true where username = 'your_username';
+   ```
 3. **Configure auth**: *Authentication → URL Configuration*
    - Site URL: your site, e.g. `https://pinpointtoronto.ca`
    - Redirect URLs: add `http://localhost:3000/**` and `https://<your-site>/**`
@@ -59,15 +65,40 @@ friends leaderboard and problem reports.
 | `profiles`    | username, display name, friend code, featured badge       | you and your friends  |
 | `friendships` | pairs of user ids (both directions)                       | you                   |
 | `scores`      | one row per player per day: total + per-round scores and guesses | you and your friends  |
-| `reports`     | problem reports (message ≤ 400 chars, place, page)         | nobody via the API; read them in the dashboard |
+| `reports`     | problem reports (message ≤ 400 chars, place, page)         | the sender; admins (/admin) |
+| `events`      | usage events: name, small props, page, random browser id   | the player (own); admins |
+| `client_errors` | error message, stack, page, browser                      | admins |
 
 Scores are insert-only (no updates), so a day can't be replayed for a better
 score. Scores are still submitted by the browser, so a determined player could
 fake one; that's acceptable for a friends-only leaderboard.
 
-## Reading reports
+## Admin page
 
-*Table Editor → reports*. Tick `resolved` when you've dealt with one.
+`/admin` (also linked from Settings for admins) shows visitors, puzzle starts
+and finishes, shares and sign-ups per day, open problem reports and client
+errors, with "Mark resolved" buttons. Access is checked in the database
+(`profiles.is_admin`), not just hidden in the UI.
+
+## Usage stats and error logging
+
+The game logs a small set of events (`src/lib/analytics.ts`) and uncaught
+errors (`src/lib/errors.ts`, plus error boundaries in `src/app/error.tsx`,
+`src/app/global-error.tsx` and around the map). Players can turn usage stats
+off in Settings → Your data, and they're off when the browser sends Global
+Privacy Control or Do Not Track.
+
+`npm run dev` with real Supabase keys doesn't send events or errors (so testing
+doesn't skew the numbers); set `NEXT_PUBLIC_ANALYTICS_DEV=1` to try it. To add
+Sentry later, install its SDK: `reportError()` already forwards to
+`window.Sentry` when it exists.
+
+## Account deletion and data export
+
+Settings → Your data → *Download my data* gives a JSON file with everything the
+server holds about the player plus what's saved in their browser. *Delete my
+account* calls `delete_account()`, which deletes the auth user (profile,
+friendships and scores go with it) and unlinks their reports and events.
 
 ## Email
 

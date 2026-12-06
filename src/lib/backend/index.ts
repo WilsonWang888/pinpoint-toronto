@@ -72,6 +72,9 @@ export const addFriend = (code: string) => getBackend()?.addFriend(code) ?? Prom
 export const removeFriend = (id: string) => getBackend()?.removeFriend(id) ?? Promise.resolve();
 export const submitReport = (r: { placeId?: string; message: string; page: string }) =>
   getBackend()?.submitReport(r) ?? Promise.resolve(false);
+export const deleteAccount = () => getBackend()?.deleteAccount() ?? Promise.resolve(OFF);
+export const exportAccount = () => getBackend()?.exportAccount() ?? Promise.resolve(null);
+export const isAdmin = () => getBackend()?.isAdmin() ?? Promise.resolve(false);
 
 const toRemote = (d: DayRecord): RemoteDay => ({
   dateKey: d.dateKey,

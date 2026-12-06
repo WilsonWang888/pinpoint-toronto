@@ -7,9 +7,22 @@ import { type Theme, useSettings } from "@/lib/settings";
 import { playSfx } from "@/lib/sound";
 import HowToPlay from "./HowToPlay";
 import ReportDialog from "./ReportDialog";
+import { track } from "@/lib/analytics";
+import DataControls from "./DataControls";
+import { isAdmin, useSession } from "@/lib/backend";
 
 interface InstallPrompt extends Event {
   prompt: () => Promise<void>;
+}
+
+/** Only shown to admins. */
+function AdminLink() {
+  const session = useSession();
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    if (session) isAdmin().then(setAdmin);
+  }, [session]);
+  return admin && session ? <Link href="/admin">Admin</Link> : null;
 }
 
 export default function SettingsPanel() {
@@ -81,11 +94,14 @@ export default function SettingsPanel() {
         )}
       </div>
 
+      <DataControls />
+
       <div className="link-list">
-        <button className="linkish" onClick={() => setTutorial(true)}>How to play</button>
+        <button className="linkish" onClick={() => { setTutorial(true); track("tutorial_open"); }}>How to play</button>
         <button className="linkish" onClick={() => setReport(true)}>Report a problem</button>
         <Link href="/credits">Photo &amp; map credits</Link>
         <Link href="/privacy">Privacy</Link>
+        <AdminLink />
         <Link href="/terms">Terms</Link>
         {CONTACT_EMAIL && <a href={`mailto:${CONTACT_EMAIL}`}>Contact</a>}
       </div>

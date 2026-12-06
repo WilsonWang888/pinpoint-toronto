@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { SITE_NAME, SITE_URL } from "@/lib/config";
 import { SettingsProvider } from "@/lib/settings";
 import AccountSync from "@/components/AccountSync";
 import DevToggle from "@/components/DevToggle";
 import ServiceWorker from "@/components/ServiceWorker";
+import Telemetry from "@/components/Telemetry";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -35,6 +37,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
           <DevToggle />
           <AccountSync />
+          {/* usePathname needs a Suspense boundary on dynamic routes (/r/[code]). */}
+          <Suspense fallback={null}>
+            <Telemetry />
+          </Suspense>
         </SettingsProvider>
         <ServiceWorker />
       </body>

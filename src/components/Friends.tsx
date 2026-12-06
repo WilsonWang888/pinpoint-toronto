@@ -24,6 +24,7 @@ import { puzzleNumberFor } from "@/lib/daily";
 import { useToday } from "@/lib/useToday";
 import { HISTORY_SYNCED } from "./AccountSync";
 import SignInForm from "./SignInForm";
+import { track } from "@/lib/analytics";
 
 type Tab = "today" | "week" | "streak";
 
@@ -98,6 +99,7 @@ function Board({ today, invite }: { today: string; invite: string | null }) {
   useEffect(() => {
     if (!invite) return;
     addFriend(invite).then((err) => {
+      if (!err) track("friend_add", { by: "invite" });
       setMsg(err ?? `Added friend ${invite}!`);
       void refresh();
       window.history.replaceState(null, "", "/friends");
@@ -108,6 +110,7 @@ function Board({ today, invite }: { today: string; invite: string | null }) {
     e.preventDefault();
     const err = await addFriend(code);
     setMsg(err ?? "Friend added!");
+    if (!err) track("friend_add", { by: code.trim().startsWith("@") ? "username" : "code" });
     if (!err) {
       setCode("");
       void refresh();

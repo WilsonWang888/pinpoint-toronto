@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useDialog } from "@/lib/useDialog";
 import type { Place } from "@/lib/types";
 
 /** Photo clue with a tap-to-enlarge view that carries the photo credit. */
@@ -20,14 +21,19 @@ export default function Clue({ place, prompt }: { place: Place; prompt: string }
         </div>
       )}
       <h2>{prompt}</h2>
-      {open && img && (
-        <div className="lightbox" role="dialog" aria-modal onClick={() => setOpen(false)}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={img.src} alt="Photo clue, enlarged" />
-          <PhotoCredit place={place} />
-          <button className="btn btn--ghost">Close</button>
-        </div>
-      )}
+      {open && img && <Lightbox place={place} onClose={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+function Lightbox({ place, onClose }: { place: Place; onClose: () => void }) {
+  const ref = useDialog<HTMLDivElement>(onClose);
+  return (
+    <div ref={ref} tabIndex={-1} className="lightbox" role="dialog" aria-modal aria-label="Photo clue" onClick={onClose}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={place.image!.src} alt="Photo clue, enlarged" />
+      <PhotoCredit place={place} />
+      <button className="btn btn--ghost">Close</button>
     </div>
   );
 }

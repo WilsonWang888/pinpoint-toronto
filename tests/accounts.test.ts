@@ -128,4 +128,44 @@ describe("demo accounts", () => {
     await b.completeDemoSignIn();
     expect((await b.getProfile())?.username).toBe("newpersontoron");
   });
+
+  it("exports and deletes accounts, logs events and errors, and shows them to admins", async () => {
+    const b = await import("@/lib/backend");
+    const backend = b.getBackend()!;
+    await b.signOut();
+    expect(await b.isAdmin()).toBe(false);
+
+    expect((await b.signUpWithPassword("del@example.com", "longenough", "deleteme")).error).toBeNull();
+    await b.addFriend("@maya");
+    await b.submitReport({ placeId: "cn-tower", message: "Pin is off", page: "/play" });
+    await backend.logEvents([{ anon_id: "test-anon-1", name: "puzzle_start", props: { date: "2026-12-06" }, path: "/play" }]);
+    await backend.logError({ message: "TypeError: boom", stack: null, path: "/play", user_agent: "test", source: "window" });
+
+    // Export has the profile, friends, reports and events.
+    const data = await b.exportAccount();
+    expect(data?.email).toBe("del@example.com");
+    expect(data?.profile?.username).toBe("deleteme");
+    expect(data?.friends.map((f) => f.username)).toContain("maya");
+    expect(data?.reports[0].message).toBe("Pin is off");
+    expect(data?.events[0].name).toBe("puzzle_start");
+
+    // Admin views (every signed-in demo account is an admin).
+    expect(await b.isAdmin()).toBe(true);
+    const reports = await backend.adminReports();
+    const mine = reports.find((r) => r.message === "Pin is off")!;
+    expect(mine.resolved).toBe(false);
+    await backend.setReportResolved(mine.id, true);
+    expect((await backend.adminReports()).find((r) => r.id === mine.id)?.resolved).toBe(true);
+    expect((await backend.adminErrors())[0].message).toBe("TypeError: boom");
+    const eng = await backend.adminEngagement(7);
+    expect(eng.find((r) => r.event === "puzzle_start")).toMatchObject({ n: 1, visitors: 1 });
+    expect((await backend.adminOverview())?.errors_24h).toBe(1);
+
+    // Delete: signed out, can't sign back in, username is free again.
+    expect(await b.deleteAccount()).toBeNull();
+    expect(await backend.getSession()).toBeNull();
+    expect(await b.signInWithPassword("del@example.com", "longenough")).toMatch(/Wrong/);
+    expect(await b.usernameAvailable("deleteme")).toBe(true);
+    expect((await backend.adminReports()).some((r) => r.message === "Pin is off")).toBe(true); // kept, unlinked
+  });
 });

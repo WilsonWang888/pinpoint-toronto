@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Component, type ReactNode, useEffect, useRef, useState } from "react";
 import {
   type GeoJSONSource,
   LngLatBounds,
@@ -18,6 +18,7 @@ import {
   TORONTO_BOUNDS,
   TORONTO_MAX_BOUNDS,
 } from "@/lib/config";
+import { reportError } from "@/lib/errors";
 import { applyMapTheme } from "@/lib/mapTheme";
 import { useSettings } from "@/lib/settings";
 import type { LatLng, Polygon } from "@/lib/types";
@@ -72,8 +73,38 @@ function makeEl(m: MapMarker) {
 /** Remounts when the theme changes so the base style can switch. */
 export default function MapView(props: Props) {
   const { dark } = useSettings();
-  return <MapInner key={dark ? "dark" : "light"} {...props} dark={dark} />;
+  return (
+    <MapErrorBoundary className={props.className}>
+      <MapInner key={dark ? "dark" : "light"} {...props} dark={dark} />
+    </MapErrorBoundary>
+  );
 }
+
+/** If the map can't start (no WebGL, blocked worker), show a message instead of breaking the page. */
+class MapErrorBoundary extends Component<{ children: ReactNode; className?: string }, { failed: boolean; attempt: number }> {
+  state = { failed: false, attempt: 0 };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    reportError(error, "map");
+  }
+  render() {
+    if (!this.state.failed) return <div key={this.state.attempt} style={{ display: "contents" }}>{this.props.children}</div>;
+    return (
+      <div className={`${this.props.className ?? "map"} map--loading map--failed`} role="alert">
+        <p>The map couldn&apos;t load. Your browser may have WebGL turned off, or you may be offline.</p>
+        <button className="btn btn--ghost btn--small" onClick={() => this.setState((s) => ({ failed: false, attempt: s.attempt + 1 }))}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+}
+
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const PICK_LABEL =
+  "Map of Toronto. Use the arrow keys to move and plus or minus to zoom, then press Enter to place your guess at the centre of the map.";
 
 function MapInner({ markers = [], lines = [], shapes = [], fitTo, onPick, showLabels, className, dark }: Props & { dark: boolean }) {
   const container = useRef<HTMLDivElement>(null);
@@ -123,18 +154,37 @@ function MapInner({ markers = [], lines = [], shapes = [], fitTo, onPick, showLa
     });
 
     m.on("click", (e: MapMouseEvent) => onPickRef.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
+    // Keyboard play: arrows/+/- are MapLibre's; Enter or Space drops the pin at the centre.
+    const canvas = m.getCanvas();
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key === "Enter" || e.key === " ") && onPickRef.current) {
+        e.preventDefault();
+        const c = m.getCenter();
+        onPickRef.current({ lat: c.lat, lng: c.lng });
+      }
+    };
+    canvas.addEventListener("keydown", onKey);
     mapRef.current = m;
     // The map shrinks when the reveal panel opens; keep the canvas in sync.
     const ro = new ResizeObserver(() => m.resize());
     ro.observe(container.current);
     return () => {
       ro.disconnect();
+      canvas.removeEventListener("keydown", onKey);
       m.remove();
       mapRef.current = null;
     };
     // Base map is created once per theme; overlays update below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Screen-reader label for the map canvas.
+  const pickable = !!onPick;
+  useEffect(() => {
+    mapRef.current?.getCanvas().setAttribute("aria-label", pickable ? PICK_LABEL : "Map of Toronto");
+    // classList, not className: MapLibre adds its own classes to the container.
+    container.current?.classList.toggle("map--pickable", pickable);
+  }, [pickable]);
 
   // Zoom speed (MapLibre defaults: wheel 1/450, trackpad 1/100).
   useEffect(() => {
@@ -181,17 +231,21 @@ function MapInner({ markers = [], lines = [], shapes = [], fitTo, onPick, showLa
     const raf = requestAnimationFrame(() => {
       m.resize();
       if (fitTo.length === 1) {
-        m.flyTo({ center: [fitTo[0].lng, fitTo[0].lat], zoom: 14, duration: 800 });
+        m.flyTo({ center: [fitTo[0].lng, fitTo[0].lat], zoom: 14, duration: reducedMotion() ? 0 : 800 });
         return;
       }
       const b = new LngLatBounds();
       fitTo.forEach((p) => b.extend([p.lng, p.lat]));
-      m.fitBounds(b, { padding: 60, maxZoom: 15, duration: 800 });
+      m.fitBounds(b, { padding: 60, maxZoom: 15, duration: reducedMotion() ? 0 : 800 });
     });
     return () => cancelAnimationFrame(raf);
     // fitKey captures fitTo's contents.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
 
-  return <div ref={container} className={className ?? "map"} aria-label="Map of Toronto" />;
+  return (
+    <div ref={container} className={className ?? "map"}>
+      <div className="map-crosshair" aria-hidden />
+    </div>
+  );
 }

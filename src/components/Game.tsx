@@ -15,6 +15,7 @@ import { usePlayDate } from "@/lib/useToday";
 import HowToPlay from "./HowToPlay";
 import Results from "./Results";
 import RoundView from "./RoundView";
+import { track } from "@/lib/analytics";
 
 type Phase = "guessing" | "revealed" | "done";
 
@@ -68,6 +69,12 @@ export default function Game() {
     setResults(next);
     setPhase("revealed");
     playSfx(revealSfx(result.score), settings.sound);
+    if (!devOn) {
+      const common = { date: puzzle.dateKey, archive: isArchive };
+      if (results.length === 0) track("puzzle_start", common);
+      track("round_complete", { ...common, round: next.length, category: place.category, score: result.score, distance_m: Math.round(result.distanceM) });
+      if (completed) track("puzzle_complete", { ...common, total: totalScore(next) });
+    }
     if (devOn) {
       // Sandbox: doesn't touch history, badges or leaderboards.
       saveDevResults(next);

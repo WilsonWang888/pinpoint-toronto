@@ -33,6 +33,15 @@ export function loadState(): SavedState {
   }
 }
 
+/** Erases game history, streaks and badges saved in this browser. */
+export function clearState(): void {
+  try {
+    window.localStorage.removeItem(KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 export function saveState(state: SavedState): void {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(state));

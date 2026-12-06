@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { MAX_DAILY_SCORE } from "../config";
 import { puzzleNumberFor } from "../daily";
-import type { Backend, Profile, RemoteDay, Session } from "./types";
+import type { AccountExport, AdminError, AdminOverview, AdminReport, Backend, EngagementRow, Profile, RemoteDay, Session } from "./types";
 import { friendlyAuthError, normalizeUsername, passwordProblem, usernameProblem } from "./validate";
 
 const PROFILE_COLUMNS = "id, display_name, friend_code, featured_badge, username";
@@ -170,6 +170,88 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
       if (!r.message) return false;
       const { error } = await sb().from("reports").insert({ place_id: r.placeId ?? null, message: r.message.slice(0, 400), page: r.page });
       return !error;
+    },
+
+    async deleteAccount() {
+      const { error } = await sb().rpc("delete_account");
+      if (error) return error.message;
+      // The session's user no longer exists; clear it locally.
+      await sb().auth.signOut({ scope: "local" });
+      return null;
+    },
+    async exportAccount() {
+      const session = (await sb().auth.getSession()).data.session;
+      if (!session) return null;
+      const id = session.user.id;
+      const friendIds = await this.friendIds();
+      const [profile, friends, scores, reports, events] = await Promise.all([
+        this.getProfile(),
+        this.profiles(friendIds),
+        sb().from("scores").select("date_key, puzzle_number, total, results, created_at").eq("user_id", id).order("date_key"),
+        sb().from("reports").select("created_at, place_id, page, message").eq("user_id", id),
+        sb().from("events").select("created_at, name, props, path").eq("user_id", id).order("created_at").limit(5000),
+      ]);
+      return {
+        email: session.user.email ?? "",
+        profile,
+        friends: friends.map((f) => ({ display_name: f.display_name, username: f.username })),
+        scores: (scores.data ?? []) as AccountExport["scores"],
+        reports: (reports.data ?? []) as AccountExport["reports"],
+        events: (events.data ?? []) as AccountExport["events"],
+      };
+    },
+
+    async logEvents(events) {
+      if (!events.length) return;
+      // Plain fetch with keepalive so a batch sent while the tab closes still arrives.
+      const token = (await sb().auth.getSession()).data.session?.access_token ?? anonKey;
+      await fetch(`${url}/rest/v1/events`, {
+        method: "POST",
+        keepalive: true,
+        headers: { apikey: anonKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify(events),
+      }).catch(() => {});
+    },
+    async logError(e) {
+      await sb().from("client_errors").insert(e);
+    },
+
+    async isAdmin() {
+      if (!(await me())) return false;
+      const { data, error } = await sb().rpc("is_admin");
+      return !error && data === true;
+    },
+    async adminOverview() {
+      const { data, error } = await sb().rpc("admin_overview");
+      return error ? null : (data as AdminOverview);
+    },
+    async adminEngagement(days) {
+      const { data, error } = await sb().rpc("admin_engagement", { days });
+      return error ? [] : ((data ?? []) as EngagementRow[]).map((r) => ({ ...r, n: Number(r.n), visitors: Number(r.visitors) }));
+    },
+    async adminReports() {
+      const { data } = await sb()
+        .from("reports")
+        .select("id, created_at, place_id, page, message, resolved")
+        .order("resolved")
+        .order("created_at", { ascending: false })
+        .limit(200);
+      return (data ?? []) as AdminReport[];
+    },
+    async setReportResolved(id, resolved) {
+      await sb().from("reports").update({ resolved }).eq("id", id);
+    },
+    async adminErrors() {
+      const { data } = await sb()
+        .from("client_errors")
+        .select("id, created_at, message, stack, path, user_agent, source, resolved")
+        .order("resolved")
+        .order("created_at", { ascending: false })
+        .limit(200);
+      return (data ?? []) as AdminError[];
+    },
+    async setErrorResolved(id, resolved) {
+      await sb().from("client_errors").update({ resolved }).eq("id", id);
     },
   };
 }

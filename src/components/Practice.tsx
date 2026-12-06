@@ -9,6 +9,7 @@ import { playSfx, revealSfx } from "@/lib/sound";
 import type { Category, LatLng, Place, RoundResult } from "@/lib/types";
 import { PLACES, placeById } from "@/data/places";
 import RoundView from "./RoundView";
+import { track } from "@/lib/analytics";
 
 type PhotoFilter = "any" | "with" | "without";
 const MISSED_BELOW = 50;
@@ -56,6 +57,7 @@ export default function Practice() {
     const r = scoreGuess(current, guess);
     setResult(r);
     setHistory((h) => [...h, r]);
+    track("practice_round", { category: current.category, score: r.score });
     playSfx(revealSfx(r.score), settings.sound);
   }
 

@@ -23,11 +23,12 @@ export const CATEGORY_LABELS: Record<Category, string> = {
 };
 
 export const CATEGORY_COLORS: Record<Category, string> = {
-  neighbourhood: "#7c3aed",
-  landmark: "#da291c",
-  park: "#15803d",
-  eats: "#d97706",
-  intersection: "#0369a1",
+  // Keep in sync with --c-* in globals.css (colour-blind-safe set).
+  neighbourhood: "#8b4db4",
+  landmark: "#833124",
+  park: "#437f5c",
+  eats: "#9c6318",
+  intersection: "#1b3675",
 };
 
 export const SITE_NAME = "Pinpoint Toronto";

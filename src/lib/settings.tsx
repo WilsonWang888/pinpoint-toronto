@@ -11,13 +11,16 @@ export interface Settings {
   zoomSpeed: number;
   /** Show the photo clue large at the top of each round. */
   bigPhotos: boolean;
+  /** Send anonymous usage events (src/lib/analytics.ts). */
+  analytics: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: "system", sound: true, zoomSpeed: 1, bigPhotos: false };
+export const DEFAULT_SETTINGS: Settings = { theme: "system", sound: true, zoomSpeed: 1, bigPhotos: false, analytics: true };
 
-const KEY = "pinpoint-toronto:settings";
+export const SETTINGS_KEY = "pinpoint-toronto:settings";
+const KEY = SETTINGS_KEY;
 
-function load(): Settings {
+export function load(): Settings {
   try {
     const raw = window.localStorage.getItem(KEY);
     return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : DEFAULT_SETTINGS;
