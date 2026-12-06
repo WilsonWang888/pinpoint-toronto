@@ -22,7 +22,8 @@ friends leaderboard and problem reports.
 
 1. **Create a project** at <https://supabase.com> (the free tier is plenty).
 2. **Create the tables**: open *SQL Editor → New query*, paste
-   `supabase/migrations/0001_init.sql`, and run it.
+   `supabase/migrations/0001_init.sql`, and run it. Then do the same with
+   `supabase/migrations/0002_grants.sql` (permissions for the app).
 3. **Configure auth**: *Authentication → URL Configuration*
    - Site URL: your site, e.g. `https://pinpointtoronto.ca`
    - Redirect URLs: add `http://localhost:3000/friends` and `https://<your-site>/friends`
