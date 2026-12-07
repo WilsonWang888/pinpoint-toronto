@@ -2,12 +2,13 @@ import HomeStats from "@/components/HomeStats";
 
 export default function Home() {
   return (
-    <main className="home">
-      <div className="panel">
-        <h1 className="hero-title">How well do you know the 6ix?</h1>
-        <p className="tagline">Five places. One map. A new puzzle every day at midnight.</p>
+    <main className="home home--map">
+      <div className="panel home-card">
         <HomeStats />
       </div>
+      <p className="map-credit">
+        Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors
+      </p>
     </main>
   );
 }

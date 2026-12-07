@@ -141,14 +141,14 @@ function MapInner({ markers = [], lines = [], shapes = [], fitTo, onPick, showLa
         }
       }
       m.addSource(SHAPES, { type: "geojson", data: empty });
-      m.addLayer({ id: `${SHAPES}-fill`, type: "fill", source: SHAPES, paint: { "fill-color": "#da291c", "fill-opacity": 0.15 } });
-      m.addLayer({ id: `${SHAPES}-line`, type: "line", source: SHAPES, paint: { "line-color": "#da291c", "line-width": 2 } });
+      m.addLayer({ id: `${SHAPES}-fill`, type: "fill", source: SHAPES, paint: { "fill-color": dark ? "#ffb020" : "#c8102e", "fill-opacity": 0.15 } });
+      m.addLayer({ id: `${SHAPES}-line`, type: "line", source: SHAPES, paint: { "line-color": dark ? "#ffb020" : "#c8102e", "line-width": 2 } });
       m.addSource(LINES, { type: "geojson", data: empty });
       m.addLayer({
         id: LINES,
         type: "line",
         source: LINES,
-        paint: { "line-color": dark ? "#ff8a80" : "#da291c", "line-width": 2, "line-dasharray": [2, 2] },
+        paint: { "line-color": dark ? "#ffb020" : "#1d1d1b", "line-width": 2, "line-dasharray": [2, 2] },
       });
       setReady(true);
     });

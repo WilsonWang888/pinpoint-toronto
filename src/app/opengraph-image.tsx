@@ -9,7 +9,7 @@ export default function Image() {
   return new ImageResponse(
     (
       <OgFrame>
-        <div style={{ fontSize: 56, color: "#9fb3d1" }}>Five places. One map.</div>
+        <div style={{ fontSize: 56, color: "#ffd9de" }}>Five places. One map.</div>
         <div style={{ fontSize: 72, fontWeight: 800 }}>How well do you know the 6ix?</div>
       </OgFrame>
     ),

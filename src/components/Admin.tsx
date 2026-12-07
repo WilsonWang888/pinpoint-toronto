@@ -32,9 +32,10 @@ export default function Admin() {
   else if (session === undefined || (session && allowed === null)) body = <p className="muted">Loading…</p>;
   else if (!session)
     body = (
-      <p>
-        <Link href="/friends" className="link">Sign in</Link> with an admin account to see this page.
-      </p>
+      <>
+        <p>Sign in with an admin account to see this page.</p>
+        <Link href="/friends" className="btn">Sign in</Link>
+      </>
     );
   else if (!allowed) body = <p>This page is for site admins.</p>;
   else

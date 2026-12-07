@@ -187,7 +187,7 @@ function Board({ today, invite }: { today: string; invite: string | null }) {
                 </span>
                 <span className="pts">{value(r)}</span>
                 {!r.isMe ? (
-                  <button className="linkish" onClick={() => removeFriend(r.userId).then(refresh)} aria-label={`Remove ${r.name}`}>
+                  <button className="btn btn--quiet btn--small" onClick={() => removeFriend(r.userId).then(refresh)} aria-label={`Remove ${r.name}`}>
                     remove
                   </button>
                 ) : (
@@ -266,9 +266,9 @@ function Board({ today, invite }: { today: string; invite: string | null }) {
         </div>
       )}
       <div className="row-center">
-        <button className="linkish" onClick={() => signOut()}>Sign out</button>
+        <button className="btn btn--ghost btn--small" onClick={() => signOut()}>Sign out</button>
         {backendMode === "demo" && (
-          <button className="linkish" onClick={() => { resetDemo(); window.location.reload(); }}>
+          <button className="btn btn--ghost btn--small" onClick={() => { resetDemo(); window.location.reload(); }}>
             Reset demo accounts
           </button>
         )}

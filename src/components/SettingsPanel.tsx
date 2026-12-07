@@ -22,7 +22,7 @@ function AdminLink() {
   useEffect(() => {
     if (session) isAdmin().then(setAdmin);
   }, [session]);
-  return admin && session ? <Link href="/admin">Admin</Link> : null;
+  return admin && session ? <Link href="/admin" className="btn btn--quiet">Admin</Link> : null;
 }
 
 export default function SettingsPanel() {
@@ -97,13 +97,13 @@ export default function SettingsPanel() {
       <DataControls />
 
       <div className="link-list">
-        <button className="linkish" onClick={() => { setTutorial(true); track("tutorial_open"); }}>How to play</button>
-        <button className="linkish" onClick={() => setReport(true)}>Report a problem</button>
-        <Link href="/credits">Photo &amp; map credits</Link>
-        <Link href="/privacy">Privacy</Link>
+        <button className="btn btn--quiet" onClick={() => { setTutorial(true); track("tutorial_open"); }}>How to play</button>
+        <button className="btn btn--quiet" onClick={() => setReport(true)}>Report a problem</button>
+        <Link href="/credits" className="btn btn--quiet">Photo &amp; map credits</Link>
+        <Link href="/privacy" className="btn btn--quiet">Privacy</Link>
+        <Link href="/terms" className="btn btn--quiet">Terms</Link>
         <AdminLink />
-        <Link href="/terms">Terms</Link>
-        {CONTACT_EMAIL && <a href={`mailto:${CONTACT_EMAIL}`}>Contact</a>}
+        {CONTACT_EMAIL && <a href={`mailto:${CONTACT_EMAIL}`} className="btn btn--quiet">Contact</a>}
       </div>
       {tutorial && <HowToPlay onClose={() => setTutorial(false)} />}
       {report && <ReportDialog onClose={() => setReport(false)} />}

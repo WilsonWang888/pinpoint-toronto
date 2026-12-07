@@ -30,7 +30,7 @@ export default function ResetPassword() {
       ) : (
         <>
           <p>This reset link has expired or was already used.</p>
-          <Link href="/friends" className="link">Ask for a new one</Link>
+          <Link href="/friends" className="btn btn--ghost">Ask for a new link</Link>
         </>
       )}
     </section>

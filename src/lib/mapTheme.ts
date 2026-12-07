@@ -26,41 +26,43 @@ interface Palette {
   rail: string;
 }
 
+// "Red Rocket" map: warm cream land, soft blue water, fresh green parks.
 export const LIGHT: Palette = {
-  background: "#ebe6da",
-  water: "#9ccbe8",
-  park: "#b5dc9b",
-  grass: "#bfe0a8",
-  wood: "#a8d18e",
-  cemetery: "#c9e0b4",
-  pitch: "#cde5b8",
-  sand: "#f0e1b2",
-  residential: "#e5dfd2",
+  background: "#fbf5ea",
+  water: "#9ec9f0",
+  park: "#bfe3a6",
+  grass: "#c6e6ae",
+  wood: "#b2d99a",
+  cemetery: "#cfe6bd",
+  pitch: "#d2e9bf",
+  sand: "#f3e3b5",
+  residential: "#f4ecdc",
   // Buildings lighter than the ground, with a soft outline, so they stand out.
-  building: "#fefdfa",
-  buildingOutline: "#cbc1ad",
+  building: "#ffffff",
+  buildingOutline: "#d8ccb6",
   roadMinor: "#ffffff",
   roadMajor: "#ffffff",
-  roadCasing: "#cfc7b7",
-  rail: "#cdc5b5",
+  roadCasing: "#e3d8c3",
+  rail: "#d6cbb7",
 };
 
+// "Night Skyline" map: charcoal land, deep blue water, dark green parks.
 export const DARK: Palette = {
-  background: "#111822",
-  water: "#1c3a56",
-  park: "#22442e",
-  grass: "#244832",
-  wood: "#21422d",
-  cemetery: "#1f3529",
-  pitch: "#223a2c",
+  background: "#1c2129",
+  water: "#1d3b57",
+  park: "#1f3b2c",
+  grass: "#21402f",
+  wood: "#1e3a2a",
+  cemetery: "#1d3528",
+  pitch: "#203a2c",
   sand: "#3a3527",
-  residential: "#141d28",
-  building: "#2a394d",
-  buildingOutline: "#3b506b",
-  roadMinor: "#243242",
-  roadMajor: "#2e3f52",
-  roadCasing: "#1b2633",
-  rail: "#2a3747",
+  residential: "#1a1f27",
+  building: "#262d38",
+  buildingOutline: "#343d4b",
+  roadMinor: "#2b323d",
+  roadMajor: "#353e4b",
+  roadCasing: "#11151b",
+  rail: "#323a46",
 };
 
 const EXTRA_LAYERS = (p: Palette) => [

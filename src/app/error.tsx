@@ -17,7 +17,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
         <p>Sorry, this page hit an error. It&apos;s been reported. Your scores and streak are safe.</p>
         <div className="row-center">
           <button className="btn" onClick={reset}>Try again</button>
-          <Link href="/" className="link">Home</Link>
+          <Link href="/" className="btn btn--ghost">Home</Link>
         </div>
       </section>
     </main>

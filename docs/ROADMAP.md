@@ -46,7 +46,7 @@
 - [ ] **CI**: GitHub Actions running typecheck, lint and tests on push
 
 ## Phase 2: Polish
-- [ ] UI polish / overhaul (started: site-wide header with logo, main pages and account menu)
+- [ ] UI polish / overhaul (done: header, desktop round layout, Red Rocket light + Night Skyline dark palette, buttons instead of text links, home card over a map of Toronto)
 - [x] Accessibility: keyboard play (arrows + Enter on the map), screen-reader labels and announcements, accessible dialogs, colour-blind-safe category colours, text contrast, reduced motion; axe scan clean
 - [ ] Real-device mobile testing and a Lighthouse pass
 - [ ] Self-host photo thumbnails instead of hotlinking Wikimedia; fallback if OpenFreeMap tiles are down

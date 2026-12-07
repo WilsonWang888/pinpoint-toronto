@@ -31,11 +31,11 @@ export default function AccountCard() {
           )}
           {changed && <p className="muted" role="status">Password saved.</p>}
           <div className="row-center">
-            <Link href="/friends" className="link">Friends &amp; leaderboards</Link>
-            <button className="linkish" onClick={() => setChanging((v) => !v)}>
+            <Link href="/friends" className="btn btn--ghost btn--small">Friends &amp; leaderboards</Link>
+            <button className="btn btn--ghost btn--small" onClick={() => setChanging((v) => !v)}>
               {changing ? "Cancel" : "Set or change password"}
             </button>
-            <button className="linkish" onClick={() => signOut()}>Sign out</button>
+            <button className="btn btn--ghost btn--small" onClick={() => signOut()}>Sign out</button>
           </div>
         </>
       ) : (

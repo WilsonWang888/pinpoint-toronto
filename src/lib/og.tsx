@@ -10,14 +10,14 @@ export function OgFrame({ children }: { children: React.ReactNode }) {
         justifyContent: "center",
         padding: "60px 80px",
         gap: 16,
-        background: "#0b1f3a",
-        color: "#f6f1e7",
+        background: "#c8102e",
+        color: "#ffffff",
         fontFamily: "sans-serif",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 56, fontWeight: 800 }}>
-        <div style={{ width: 56, height: 56, borderRadius: 28, background: "#da291c", border: "8px solid #f6f1e7" }} />
-        Pinpoint <span style={{ color: "#ff6b5e", marginLeft: 14 }}>Toronto</span>
+        <div style={{ width: 56, height: 56, borderRadius: 28, background: "#1d1d1b", border: "8px solid #ffffff" }} />
+        Pinpoint <span style={{ color: "#ffe066", marginLeft: 14 }}>Toronto</span>
       </div>
       {children}
     </div>

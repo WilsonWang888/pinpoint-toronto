@@ -106,7 +106,7 @@ export default function SignInForm({ initialMode = "signin" }: { initialMode?: S
             Open the reset link
           </button>
         )}
-        <button className="linkish" onClick={() => { setSent(null); go("signin"); }}>Back to sign in</button>
+        <button className="btn btn--ghost btn--small" onClick={() => { setSent(null); go("signin"); }}>Back to sign in</button>
       </div>
     );
   }
@@ -176,7 +176,7 @@ export default function SignInForm({ initialMode = "signin" }: { initialMode?: S
             <span className="field-row">
               <label htmlFor={`${id}-pw`}>Password</label>
               {mode === "signin" && (
-                <button type="button" className="linkish" onClick={() => go("forgot")}>Forgot password?</button>
+                <button type="button" className="btn btn--quiet btn--small" onClick={() => go("forgot")}>Forgot password?</button>
               )}
             </span>
             <span className="field-at">
@@ -191,7 +191,7 @@ export default function SignInForm({ initialMode = "signin" }: { initialMode?: S
               />
               <button
                 type="button"
-                className="linkish"
+                className="field-toggle"
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowPassword((v) => !v)}
               >
@@ -209,15 +209,19 @@ export default function SignInForm({ initialMode = "signin" }: { initialMode?: S
       <div className="signin-links">
         {mode === "signin" && (
           <>
-            <p>New here? <button className="linkish" onClick={() => go("signup")}>Create an account</button></p>
-            <p><button className="linkish" onClick={() => go("link")}>Email me a sign-in link instead</button></p>
+            <p>New here?</p>
+            <button className="btn btn--ghost" onClick={() => go("signup")}>Create an account</button>
+            <button className="btn btn--quiet" onClick={() => go("link")}>Email me a sign-in link instead</button>
           </>
         )}
         {mode === "signup" && (
-          <p>Already have an account? <button className="linkish" onClick={() => go("signin")}>Sign in</button></p>
+          <>
+            <p>Already have an account?</p>
+            <button className="btn btn--ghost" onClick={() => go("signin")}>Sign in instead</button>
+          </>
         )}
         {(mode === "forgot" || mode === "link") && (
-          <p><button className="linkish" onClick={() => go("signin")}>Back to sign in with a password</button></p>
+          <button className="btn btn--quiet" onClick={() => go("signin")}>Back to sign in with a password</button>
         )}
       </div>
     </div>

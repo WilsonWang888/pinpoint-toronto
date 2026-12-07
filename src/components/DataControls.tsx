@@ -99,7 +99,7 @@ export default function DataControls() {
             <button className="btn btn--danger" disabled={busy || typed.trim().toLowerCase() !== "delete"} onClick={removeAccount}>
               {busy ? "Deleting…" : "Permanently delete account"}
             </button>
-            <button className="linkish" onClick={() => setConfirming(null)}>Cancel</button>
+            <button className="btn btn--ghost btn--small" onClick={() => setConfirming(null)}>Cancel</button>
           </div>
           {error && <p className="error" role="alert">{error}</p>}
         </div>
@@ -113,7 +113,7 @@ export default function DataControls() {
           </p>
           <div className="row-center">
             <button className="btn btn--danger" onClick={eraseDevice}>Erase</button>
-            <button className="linkish" onClick={() => setConfirming(null)}>Cancel</button>
+            <button className="btn btn--ghost btn--small" onClick={() => setConfirming(null)}>Cancel</button>
           </div>
         </div>
       )}

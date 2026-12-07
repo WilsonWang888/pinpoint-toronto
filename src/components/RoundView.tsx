@@ -120,7 +120,7 @@ export default function RoundView({ place, left, right, result, onSubmit, onNext
               {place.blurb}
             </p>
             <PhotoCredit place={place} />
-            <button className="linkish" onClick={() => setReporting(true)}>
+            <button className="btn btn--quiet btn--small report-btn" onClick={() => setReporting(true)}>
               Report a problem
             </button>
           </div>

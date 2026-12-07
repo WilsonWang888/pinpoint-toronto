@@ -113,10 +113,10 @@ export default function Results({ puzzle, results, isRecord, newBadges, isToday,
           )}
         </nav>
       )}
-      <nav className="row-center">
-        <Link href="/archive" className="link">Archive</Link>
-        <Link href="/practice" className="link">Practice</Link>
-        <Link href="/friends" className="link">Friends</Link>
+      <nav className="btn-row" aria-label="More to do">
+        <Link href="/archive" className="btn btn--quiet">Archive</Link>
+        <Link href="/practice" className="btn btn--quiet">Practice</Link>
+        <Link href="/friends" className="btn btn--quiet">Friends</Link>
       </nav>
     </section>
   );
