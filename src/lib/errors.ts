@@ -8,6 +8,7 @@
  * Kept small on purpose: deduplicated, at most 10 per page load, no form
  * contents or personal data, and known browser noise is ignored.
  */
+import { anonId } from "./analytics";
 import { backendMode, getBackend } from "./backend";
 
 const MAX_PER_PAGE = 10;
@@ -50,6 +51,8 @@ export function reportError(err: unknown, source = "manual"): void {
   sent++;
   getBackend()
     ?.logError({
+      anon_id: anonId(),
+      client_at: new Date().toISOString(),
       message: message.slice(0, 500),
       stack: stack?.slice(0, 4000) ?? null,
       path: window.location.pathname.slice(0, 200),

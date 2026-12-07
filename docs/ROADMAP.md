@@ -52,7 +52,10 @@
 - [ ] Self-host photo thumbnails instead of hotlinking Wikimedia; fallback if OpenFreeMap tiles are down
 
 ## Phase 3: Grow
-- [x] Engagement logging: first-party events in Supabase (opt-out in Settings, respects GPC/DNT), summarized on /admin; privacy page updated
+- [x] Engagement logging: first-party events in Supabase with browser + server timestamps and user ids (pre-sign-in events linked at sign-in), opt-out in Settings; summarized on /admin; privacy page updated
+- [x] Drop-off: daily puzzle funnel (visited → opened → rounds 1-5 → shared) and mid-puzzle exits by round, on /admin
+- [x] Share-link tracking: ?via= on shared results and invites; opens, first-time visitors, plays and sign-ups per link, top sharers
+- [ ] Retention view (come back next day / next week) and per-place difficulty table
 - [ ] Daily reminders: web push and/or opt-in email (CASL consent)
 - [x] Admin page: engagement, problem reports and errors with resolve buttons
 - [ ] Admin: edit places and schedule without code changes

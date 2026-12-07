@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { syncHistory, useSession } from "@/lib/backend";
+import { anonId } from "@/lib/analytics";
+import { getBackend, syncHistory, useSession } from "@/lib/backend";
 
 export const HISTORY_SYNCED = "pinpoint-history-synced";
 
@@ -15,6 +16,8 @@ export default function AccountSync() {
   useEffect(() => {
     if (!session || synced.current === session.userId) return;
     synced.current = session.userId;
+    // Link this browser's events from before signing in to the account.
+    getBackend()?.claimEvents(anonId()).catch(() => {});
     syncHistory()
       .then(() => window.dispatchEvent(new Event(HISTORY_SYNCED)))
       .catch(() => {});

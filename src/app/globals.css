@@ -352,3 +352,7 @@ html:has(.dev-toggle) .round-header .eyebrow { white-space: nowrap; overflow: hi
 .admin-error { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
 .admin-list pre { white-space: pre-wrap; font-size: 0.75rem; max-height: 220px; overflow: auto; margin: 0.25rem 0 0; }
 .home:has(.admin) { grid-template-columns: minmax(0, 1fr); } /* lets the wide table scroll instead of stretching the page */
+.admin-events td, .admin-events th { text-align: left; }
+.admin-props { white-space: normal !important; min-width: 180px; font-size: 0.78rem; color: var(--ink-2); }
+.admin .chips { flex-wrap: wrap; }
+.admin > input { max-width: 320px; align-self: flex-start; }

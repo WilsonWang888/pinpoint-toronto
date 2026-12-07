@@ -24,7 +24,7 @@ import { puzzleNumberFor } from "@/lib/daily";
 import { useToday } from "@/lib/useToday";
 import { HISTORY_SYNCED } from "./AccountSync";
 import SignInForm from "./SignInForm";
-import { track } from "@/lib/analytics";
+import { newShareId, track } from "@/lib/analytics";
 
 type Tab = "today" | "week" | "streak";
 
@@ -135,9 +135,11 @@ function Board({ today, invite }: { today: string; invite: string | null }) {
   async function copyInvite() {
     if (!profile) return;
     const origin = typeof window !== "undefined" ? window.location.origin : SITE_URL;
+    const shareId = newShareId();
     await navigator.clipboard.writeText(
-      `Play Pinpoint Toronto with me! Add me as a friend: ${origin}/friends?add=${profile.friend_code}`,
+      `Play Pinpoint Toronto with me! Add me as a friend: ${origin}/friends?add=${profile.friend_code}&via=${shareId}`,
     );
+    track("invite_copy", { share_id: shareId });
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   }

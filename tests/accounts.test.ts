@@ -138,8 +138,9 @@ describe("demo accounts", () => {
     expect((await b.signUpWithPassword("del@example.com", "longenough", "deleteme")).error).toBeNull();
     await b.addFriend("@maya");
     await b.submitReport({ placeId: "cn-tower", message: "Pin is off", page: "/play" });
-    await backend.logEvents([{ anon_id: "test-anon-1", name: "puzzle_start", props: { date: "2026-12-06" }, path: "/play" }]);
-    await backend.logError({ message: "TypeError: boom", stack: null, path: "/play", user_agent: "test", source: "window" });
+    const at = new Date().toISOString();
+    await backend.logEvents([{ anon_id: "test-anon-1", client_at: at, name: "puzzle_start", props: { date: "2026-12-06" }, path: "/play" }]);
+    await backend.logError({ anon_id: "test-anon-1", client_at: at, message: "TypeError: boom", stack: null, path: "/play", user_agent: "test", source: "window" });
 
     // Export has the profile, friends, reports and events.
     const data = await b.exportAccount();
@@ -167,5 +168,56 @@ describe("demo accounts", () => {
     expect(await b.signInWithPassword("del@example.com", "longenough")).toMatch(/Wrong/);
     expect(await b.usernameAvailable("deleteme")).toBe(true);
     expect((await backend.adminReports()).some((r) => r.message === "Pin is off")).toBe(true); // kept, unlinked
+  });
+
+  it("links events to accounts, and reports drop-off and share-link opens", async () => {
+    const b = await import("@/lib/backend");
+    const backend = b.getBackend()!;
+    await b.signOut();
+    const at = new Date().toISOString();
+    const ev = (anon: string, name: string, props: Record<string, string | number | boolean | null> = {}) =>
+      ({ anon_id: anon, client_at: at, name, props, path: "/play" });
+
+    // A guest (sharer) plays three rounds, leaves on round 4, and shares a link.
+    await backend.logEvents([
+      ev("sharer-anon-1", "page_view"),
+      ev("sharer-anon-1", "puzzle_view", { round: 1 }),
+      ev("sharer-anon-1", "round_complete", { round: 1 }),
+      ev("sharer-anon-1", "round_complete", { round: 2 }),
+      ev("sharer-anon-1", "round_complete", { round: 3 }),
+      ev("sharer-anon-1", "puzzle_leave", { round: 4, seconds_on_round: 30 }),
+      ev("sharer-anon-1", "share", { share_id: "abc123xyz" }),
+      ev("sharer-anon-1", "share_open", { share_id: "abc123xyz", first_visit: false }), // own click: ignored
+    ]);
+    // A newcomer opens the link, plays all five rounds and signs up.
+    await backend.logEvents([
+      ev("friend-anon-1", "share_open", { share_id: "abc123xyz", first_visit: true }),
+      ev("friend-anon-1", "page_view"),
+      ev("friend-anon-1", "puzzle_view", { round: 1 }),
+      ev("friend-anon-1", "puzzle_start", { via: "abc123xyz" }),
+      ...[1, 2, 3, 4, 5].map((r) => ev("friend-anon-1", "round_complete", { round: r })),
+      ev("friend-anon-1", "puzzle_complete", { via: "abc123xyz" }),
+      ev("friend-anon-1", "sign_up", { via: "abc123xyz" }),
+    ]);
+
+    // Signing in links that browser's earlier events to the account.
+    expect((await b.signUpWithPassword("friend@example.com", "longenough", "newfriend")).error).toBeNull();
+    await backend.claimEvents("friend-anon-1");
+    const recent = await backend.adminRecentEvents(100);
+    expect(recent.filter((e) => e.anon_id === "friend-anon-1").every((e) => e.username === "newfriend")).toBe(true);
+    expect(recent.every((e) => typeof e.client_at === "string")).toBe(true);
+    expect(recent.find((e) => e.anon_id === "sharer-anon-1")?.user_id).toBeNull();
+
+    const funnel = Object.fromEntries((await backend.adminFunnel(1)).map((s) => [s.label, s.players]));
+    expect(funnel["Opened the puzzle"]).toBe(2);
+    expect(funnel["Finished round 3"]).toBe(2);
+    expect(funnel["Finished round 4"]).toBe(1);
+    expect(funnel["Finished round 5"]).toBe(1);
+
+    expect(await backend.adminLeaves(1)).toEqual([{ round: 4, leaves: 1, players: 1, avg_seconds: 30 }]);
+
+    const shares = (await backend.adminShares(1))!;
+    expect(shares).toMatchObject({ shares: 1, opens: 1, new_visitors: 1, played: 1, finished: 1, signed_up: 1 });
+    expect(shares.top[0]).toMatchObject({ sharer_anon: "sharer-anon-1", shares: 1, opens: 1, new_visitors: 1 });
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORY_LABELS } from "@/lib/config";
 import { earnedBadges } from "@/lib/badges";
 import { syncDay } from "@/lib/backend";
@@ -15,7 +15,7 @@ import { usePlayDate } from "@/lib/useToday";
 import HowToPlay from "./HowToPlay";
 import Results from "./Results";
 import RoundView from "./RoundView";
-import { track } from "@/lib/analytics";
+import { flush, track } from "@/lib/analytics";
 
 type Phase = "guessing" | "revealed" | "done";
 
@@ -38,6 +38,13 @@ export default function Game() {
   const [newBadges, setNewBadges] = useState<string[]>([]);
   const [showTutorial, setShowTutorial] = useState(false);
 
+  // Drop-off tracking: when the puzzle was opened, when the current round
+  // started, and what's on screen (read by the leave handler below).
+  const viewed = useRef(false);
+  const roundStart = useRef(0);
+  const live = useRef({ active: false, round: 1, completed: 0 });
+  const lastLeave = useRef<string | null>(null);
+
   // Resume a game already started or finished today.
   useEffect(() => {
     if (!puzzle) return;
@@ -52,9 +59,58 @@ export default function Game() {
     setIsRecord(false);
     setNewBadges([]);
     /* eslint-enable react-hooks/set-state-in-effect */
+    viewed.current = false;
+    lastLeave.current = null;
+    if (!devOn && results.length < puzzle.places.length) {
+      viewed.current = true;
+      track("puzzle_view", { date: puzzle.dateKey, archive: isArchive, resumed: results.length > 0, round: results.length + 1 });
+    }
     // devOn only changes together with puzzle.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [puzzle]);
+
+  // A new round is on screen: start its timer.
+  useEffect(() => {
+    if (phase === "guessing") roundStart.current = Date.now();
+  }, [phase, results.length]);
+
+  useEffect(() => {
+    live.current = {
+      active: viewed.current && phase !== "done",
+      round: phase === "revealed" ? results.length : results.length + 1,
+      completed: results.length,
+    };
+  });
+
+  // Log where people leave mid-puzzle: closing the tab, switching away, or
+  // navigating elsewhere in the site. Once per round.
+  useEffect(() => {
+    if (!puzzle || devOn) return;
+    let mounted = true;
+    const leave = () => {
+      const s = live.current;
+      if (!s.active || lastLeave.current === `${s.round}`) return;
+      lastLeave.current = `${s.round}`;
+      track("puzzle_leave", {
+        date: puzzle.dateKey,
+        archive: isArchive,
+        round: s.round,
+        completed_rounds: s.completed,
+        seconds_on_round: roundStart.current ? Math.round((Date.now() - roundStart.current) / 1000) : null,
+      });
+      flush();
+    };
+    const onHide = () => document.visibilityState === "hidden" && leave();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      mounted = false;
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", leave);
+      // Unmounted (in-app navigation). Deferred so React's dev double-mount doesn't count.
+      setTimeout(() => !mounted && live.current.active && document.visibilityState === "visible" && leave(), 0);
+    };
+  }, [puzzle, devOn, isArchive]);
 
   if (!puzzle) return <div className="map map--loading">Loading today&apos;s puzzle…</div>;
 
@@ -72,7 +128,15 @@ export default function Game() {
     if (!devOn) {
       const common = { date: puzzle.dateKey, archive: isArchive };
       if (results.length === 0) track("puzzle_start", common);
-      track("round_complete", { ...common, round: next.length, category: place.category, score: result.score, distance_m: Math.round(result.distanceM) });
+      track("round_complete", {
+        ...common,
+        round: next.length,
+        category: place.category,
+        place: place.id,
+        score: result.score,
+        distance_m: Math.round(result.distanceM),
+        seconds: roundStart.current ? Math.round((Date.now() - roundStart.current) / 1000) : null,
+      });
       if (completed) track("puzzle_complete", { ...common, total: totalScore(next) });
     }
     if (devOn) {

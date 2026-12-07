@@ -31,11 +31,11 @@ export default function Privacy() {
         <h2>Anonymous usage stats</h2>
         <p>
           To see which features get used, the game records events such as &ldquo;opened a page&rdquo;,
-          &ldquo;finished a puzzle (score)&rdquo;, &ldquo;shared a result&rdquo; or &ldquo;signed up&rdquo;, with the page,
-          the site you came from (domain only) and a random id stored in your browser. If you&apos;re signed in, events
-          are linked to your account. We don&apos;t record IP addresses, names or emails with them, and we never sell
-          or share them. Turn this off any time in <Link href="/settings">Settings → Your data</Link>; it&apos;s also off
-          if your browser sends Global Privacy Control or Do Not Track.
+          &ldquo;finished a puzzle (score)&rdquo;, &ldquo;shared a result&rdquo; or &ldquo;signed up&rdquo;, with the time,
+          the page, the site you came from (domain only) and a random id stored in your browser. If you&apos;re signed
+          in, events are linked to your account, including ones from before you signed in on that browser. We
+          don&apos;t record IP addresses, names or emails with them, and we never sell or share them. Turn this off any
+          time in <Link href="/settings">Settings → Your data</Link>.
         </p>
         <h2>Error reports</h2>
         <p>

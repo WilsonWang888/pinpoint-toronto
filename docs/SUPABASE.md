@@ -30,8 +30,9 @@ friends leaderboard and problem reports.
    `supabase/migrations/0002_grants.sql` (permissions for the app) and
    `supabase/migrations/0003_usernames.sql` (usernames; gives existing accounts
    one based on their email) and `supabase/migrations/0004_account_admin_logging.sql`
-   (account deletion, admin role, usage stats, error logging). Run each file
-   once, in order. Then make yourself an admin:
+   (account deletion, admin role, usage stats, error logging) and
+   `supabase/migrations/0005_event_details.sql` (event timestamps, linking
+   events to accounts). Run each file once, in order. Then make yourself an admin:
 
    ```sql
    update public.profiles set is_admin = true where username = 'your_username';
@@ -85,8 +86,11 @@ errors, with "Mark resolved" buttons. Access is checked in the database
 The game logs a small set of events (`src/lib/analytics.ts`) and uncaught
 errors (`src/lib/errors.ts`, plus error boundaries in `src/app/error.tsx`,
 `src/app/global-error.tsx` and around the map). Players can turn usage stats
-off in Settings → Your data, and they're off when the browser sends Global
-Privacy Control or Do Not Track.
+off in Settings → Your data (browser Do Not Track / Global Privacy Control
+signals don't change it). Every event has the browser time (`client_at`), the
+server time (`created_at`), the browser's random `anon_id` and, when signed in,
+`user_id`; signing in links that browser's earlier events to the account
+(`0005_event_details.sql`). /admin → Events lists the latest raw events.
 
 `npm run dev` with real Supabase keys doesn't send events or errors (so testing
 doesn't skew the numbers); set `NEXT_PUBLIC_ANALYTICS_DEV=1` to try it. To add

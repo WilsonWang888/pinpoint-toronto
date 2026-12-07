@@ -11,7 +11,7 @@ import type { DailyPuzzle, RoundResult } from "@/lib/types";
 import { badgeById } from "@/lib/badges";
 import Countdown from "./Countdown";
 import TodayMap from "./TodayMap";
-import { track } from "@/lib/analytics";
+import { newShareId, track } from "@/lib/analytics";
 
 interface Props {
   puzzle: DailyPuzzle;
@@ -35,7 +35,8 @@ export default function Results({ puzzle, results, isRecord, newBadges, isToday,
   const nextDay = addDays(puzzle.dateKey, 1);
 
   async function share() {
-    const text = shareText(puzzle.number, results, label);
+    const shareId = dev ? undefined : newShareId();
+    const text = shareText(puzzle.number, results, label, shareId);
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -49,7 +50,7 @@ export default function Results({ puzzle, results, isRecord, newBadges, isToday,
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
-    if (!dev) track("share", { date: puzzle.dateKey, total });
+    if (!dev) track("share", { date: puzzle.dateKey, total, share_id: shareId ?? null });
   }
 
   return (

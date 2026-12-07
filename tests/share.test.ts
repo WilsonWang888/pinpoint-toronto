@@ -27,3 +27,13 @@ describe("share codes", () => {
     expect(t).not.toContain("/r/");
   });
 });
+
+describe("share links", () => {
+  it("adds ?via= when given a share id", async () => {
+    const { shareText } = await import("@/lib/share");
+    const r = [{ placeId: "x", score: 50, distanceM: 1, guess: { lat: 0, lng: 0 } }];
+    expect(shareText(12, r, "#12", "abc123xyz")).toMatch(/\/r\/12-50\?via=abc123xyz$/);
+    expect(shareText(-3, r, "Sample 1", "abc123xyz")).toMatch(/\/\?via=abc123xyz$/);
+    expect(shareText(12, r)).not.toMatch(/via=/);
+  });
+});

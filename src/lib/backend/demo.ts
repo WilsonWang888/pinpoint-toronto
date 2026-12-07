@@ -1,6 +1,6 @@
 import { addDays, dateKeyFor } from "../daily";
 import { hashString, mulberry32 } from "../random";
-import type { AdminError, AdminReport, Backend, LoggedError, LoggedEvent, Profile, RemoteDay, Session } from "./types";
+import type { AdminError, AdminReport, Backend, FunnelStep, LeaveRow, LoggedError, LoggedEvent, Profile, RecentEvent, RemoteDay, Session, ShareStats } from "./types";
 import { looksLikeEmail, normalizeUsername, passwordProblem, usernameProblem } from "./validate";
 
 /**
@@ -28,7 +28,7 @@ interface DemoDb {
   scores: Record<string, Record<string, RemoteDay>>;
   reports: { placeId?: string; message: string; page: string; at: string; userId?: string | null; resolved?: boolean }[];
   events?: (LoggedEvent & { at: string; userId: string | null })[];
-  errors?: (LoggedError & { at: string; resolved?: boolean })[];
+  errors?: (LoggedError & { at: string; userId?: string | null; resolved?: boolean })[];
 }
 
 /** Demo friends. The first three are added when you first sign in; add Samir with his code. */
@@ -90,6 +90,12 @@ const sessionOf = (db: DemoDb): Session | null =>
 
 const notify = () => window.dispatchEvent(new Event(EVENT));
 const wait = (ms = 150) => new Promise((r) => setTimeout(r, ms));
+type DemoEvent = NonNullable<DemoDb["events"]>[number];
+const recentEvents = (db: DemoDb, days: number) => {
+  const from = addDays(dateKeyFor(new Date()), -days + 1);
+  return (db.events ?? []).filter((e) => dateKeyFor(new Date(e.at)) >= from);
+};
+
 const profileOf = (u: DemoUser): Profile => ({
   id: u.id,
   display_name: u.display_name,
@@ -326,7 +332,7 @@ export function demoBackend(): Backend {
         friends: friendIds.filter((f) => db.users[f]).map((f) => ({ display_name: db.users[f].display_name, username: db.users[f].username ?? null })),
         scores: Object.values(db.scores[id] ?? {}).map((d) => ({ date_key: d.dateKey, puzzle_number: 0, total: d.total, results: d.results, created_at: "" })),
         reports: db.reports.filter((r) => r.userId === id).map((r) => ({ created_at: r.at, place_id: r.placeId ?? null, page: r.page, message: r.message })),
-        events: (db.events ?? []).filter((e) => e.userId === id).map((e) => ({ created_at: e.at, name: e.name, props: e.props, path: e.path })),
+        events: (db.events ?? []).filter((e) => e.userId === id).map((e) => ({ created_at: e.at, client_at: e.client_at, name: e.name, props: e.props, path: e.path })),
       };
     },
 
@@ -338,8 +344,94 @@ export function demoBackend(): Backend {
     },
     async logError(e) {
       const db = load();
-      db.errors = [...(db.errors ?? []), { ...e, at: new Date().toISOString(), resolved: false }].slice(-200);
+      db.errors = [...(db.errors ?? []), { ...e, at: new Date().toISOString(), userId: db.session, resolved: false }].slice(-200);
       save(db);
+    },
+    async claimEvents(anonId) {
+      const db = load();
+      if (!db.session) return;
+      for (const e of db.events ?? []) if (e.anon_id === anonId && !e.userId) e.userId = db.session;
+      for (const e of db.errors ?? []) if (e.anon_id === anonId && !e.userId) e.userId = db.session;
+      save(db);
+    },
+    async adminFunnel(days) {
+      const ev = recentEvents(load(), days).filter((e) => e.props.archive !== true);
+      const who = (e: DemoEvent) => `${e.userId ?? e.anon_id}|${dateKeyFor(new Date(e.at))}`;
+      const set = (name: string) => new Set(ev.filter((e) => e.name === name).map(who));
+      const maxRound = new Map<string, number>();
+      for (const e of ev.filter((x) => x.name === "round_complete")) maxRound.set(who(e), Math.max(maxRound.get(who(e)) ?? 0, Number(e.props.round)));
+      const steps: FunnelStep[] = [
+        { step: 0, label: "Visited the site", players: set("page_view").size },
+        { step: 1, label: "Opened the puzzle", players: set("puzzle_view").size },
+      ];
+      for (let g = 1; g <= 5; g++) steps.push({ step: 1 + g, label: `Finished round ${g}`, players: [...maxRound.values()].filter((r) => r >= g).length });
+      steps.push({ step: 7, label: "Shared their result", players: set("share").size });
+      return steps;
+    },
+    async adminLeaves(days) {
+      const ev = recentEvents(load(), days).filter((e) => e.name === "puzzle_leave" && e.props.archive !== true);
+      const byRound = new Map<number, DemoEvent[]>();
+      for (const e of ev) byRound.set(Number(e.props.round), [...(byRound.get(Number(e.props.round)) ?? []), e]);
+      return [...byRound.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([round, list]): LeaveRow => ({
+          round,
+          leaves: list.length,
+          players: new Set(list.map((e) => e.userId ?? e.anon_id)).size,
+          avg_seconds: Math.round(list.reduce((s, e) => s + Number(e.props.seconds_on_round ?? 0), 0) / list.length),
+        }));
+    },
+    async adminShares(days) {
+      const db = load();
+      const ev = recentEvents(db, days);
+      const shares = ev.filter((e) => (e.name === "share" || e.name === "invite_copy") && e.props.share_id);
+      const sharerOf = new Map(shares.map((e) => [String(e.props.share_id), e]));
+      const opens = new Map<string, DemoEvent>();
+      for (const e of ev.filter((x) => x.name === "share_open")) {
+        const sharer = sharerOf.get(String(e.props.share_id));
+        if (sharer && sharer.anon_id !== e.anon_id && !opens.has(`${e.props.share_id}|${e.anon_id}`)) opens.set(`${e.props.share_id}|${e.anon_id}`, e);
+      }
+      const conv = (name: string) =>
+        new Set(ev.filter((e) => e.name === name && e.props.via && opens.has(`${e.props.via}|${e.anon_id}`)).map((e) => `${e.props.via}|${e.anon_id}`)).size;
+      const top = new Map<string, ShareStats["top"][number] & { ids: Set<string> }>();
+      for (const s of shares) {
+        const key = s.anon_id;
+        const t = top.get(key) ?? { username: s.userId ? db.users[s.userId]?.username ?? null : null, sharer_anon: s.anon_id, shares: 0, opens: 0, new_visitors: 0, ids: new Set<string>() };
+        t.shares++;
+        t.ids.add(String(s.props.share_id));
+        top.set(key, t);
+      }
+      for (const o of opens.values()) {
+        const t = top.get(sharerOf.get(String(o.props.share_id))!.anon_id)!;
+        t.opens++;
+        if (o.props.first_visit) t.new_visitors++;
+      }
+      return {
+        shares: shares.filter((e) => e.name === "share").length,
+        invites: shares.filter((e) => e.name === "invite_copy").length,
+        opens: opens.size,
+        new_visitors: [...opens.values()].filter((o) => o.props.first_visit).length,
+        played: conv("puzzle_start"),
+        finished: conv("puzzle_complete"),
+        signed_up: conv("sign_up"),
+        top: [...top.values()].map((t) => ({ username: t.username, sharer_anon: t.sharer_anon, shares: t.shares, opens: t.opens, new_visitors: t.new_visitors })).sort((a, b) => b.opens - a.opens || b.shares - a.shares).slice(0, 20),
+      };
+    },
+    async adminRecentEvents(limit) {
+      const db = load();
+      return (db.events ?? [])
+        .slice(-limit)
+        .reverse()
+        .map((e): RecentEvent => ({
+          created_at: e.at,
+          client_at: e.client_at ?? null,
+          user_id: e.userId,
+          username: e.userId ? db.users[e.userId]?.username ?? null : null,
+          anon_id: e.anon_id,
+          name: e.name,
+          props: e.props,
+          path: e.path,
+        }));
     },
 
     async isAdmin() {

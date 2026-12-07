@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { MAX_DAILY_SCORE } from "../config";
 import { puzzleNumberFor } from "../daily";
-import type { AccountExport, AdminError, AdminOverview, AdminReport, Backend, EngagementRow, Profile, RemoteDay, Session } from "./types";
+import type { AccountExport, AdminError, AdminOverview, AdminReport, Backend, EngagementRow, FunnelStep, LeaveRow, Profile, RecentEvent, RemoteDay, Session, ShareStats } from "./types";
 import { friendlyAuthError, normalizeUsername, passwordProblem, usernameProblem } from "./validate";
 
 const PROFILE_COLUMNS = "id, display_name, friend_code, featured_badge, username";
@@ -189,7 +189,7 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
         this.profiles(friendIds),
         sb().from("scores").select("date_key, puzzle_number, total, results, created_at").eq("user_id", id).order("date_key"),
         sb().from("reports").select("created_at, place_id, page, message").eq("user_id", id),
-        sb().from("events").select("created_at, name, props, path").eq("user_id", id).order("created_at").limit(5000),
+        sb().from("events").select("created_at, client_at, name, props, path").eq("user_id", id).order("created_at").limit(5000),
       ]);
       return {
         email: session.user.email ?? "",
@@ -204,16 +204,22 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
     async logEvents(events) {
       if (!events.length) return;
       // Plain fetch with keepalive so a batch sent while the tab closes still arrives.
-      const token = (await sb().auth.getSession()).data.session?.access_token ?? anonKey;
+      const session = (await sb().auth.getSession()).data.session;
+      const token = session?.access_token ?? anonKey;
+      const user_id = session?.user.id ?? null;
       await fetch(`${url}/rest/v1/events`, {
         method: "POST",
         keepalive: true,
         headers: { apikey: anonKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "return=minimal" },
-        body: JSON.stringify(events),
+        body: JSON.stringify(events.map((e) => ({ ...e, user_id }))),
       }).catch(() => {});
     },
     async logError(e) {
-      await sb().from("client_errors").insert(e);
+      const user_id = (await sb().auth.getSession()).data.session?.user.id ?? null;
+      await sb().from("client_errors").insert({ ...e, user_id });
+    },
+    async claimEvents(anonId) {
+      await sb().rpc("claim_events", { anon: anonId });
     },
 
     async isAdmin() {
@@ -228,6 +234,24 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
     async adminEngagement(days) {
       const { data, error } = await sb().rpc("admin_engagement", { days });
       return error ? [] : ((data ?? []) as EngagementRow[]).map((r) => ({ ...r, n: Number(r.n), visitors: Number(r.visitors) }));
+    },
+    async adminFunnel(days) {
+      const { data, error } = await sb().rpc("admin_funnel", { days });
+      return error ? [] : ((data ?? []) as FunnelStep[]).map((r) => ({ ...r, players: Number(r.players) }));
+    },
+    async adminLeaves(days) {
+      const { data, error } = await sb().rpc("admin_leaves", { days });
+      return error
+        ? []
+        : ((data ?? []) as LeaveRow[]).map((r) => ({ ...r, leaves: Number(r.leaves), players: Number(r.players), avg_seconds: r.avg_seconds === null ? null : Number(r.avg_seconds) }));
+    },
+    async adminShares(days) {
+      const { data, error } = await sb().rpc("admin_shares", { days });
+      return error ? null : (data as ShareStats);
+    },
+    async adminRecentEvents(limit) {
+      const { data, error } = await sb().rpc("admin_recent_events", { max_rows: limit });
+      return error ? [] : ((data ?? []) as RecentEvent[]);
     },
     async adminReports() {
       const { data } = await sb()

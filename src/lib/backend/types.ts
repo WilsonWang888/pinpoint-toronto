@@ -41,7 +41,7 @@ export interface AccountExport {
   friends: { display_name: string; username: string | null }[];
   scores: { date_key: string; puzzle_number: number; total: number; results: unknown; created_at: string }[];
   reports: { created_at: string; place_id: string | null; page: string | null; message: string }[];
-  events: { created_at: string; name: string; props: unknown; path: string | null }[];
+  events: { created_at: string; client_at: string | null; name: string; props: unknown; path: string | null }[];
 }
 
 export interface AdminReport {
@@ -73,6 +73,42 @@ export interface AdminOverview {
   visitors_7d: number;
 }
 
+/** One row of admin_recent_events(). */
+export interface RecentEvent {
+  created_at: string;
+  client_at: string | null;
+  user_id: string | null;
+  username: string | null;
+  anon_id: string;
+  name: string;
+  props: Record<string, unknown>;
+  path: string | null;
+}
+
+export interface FunnelStep {
+  step: number;
+  label: string;
+  players: number;
+}
+
+export interface LeaveRow {
+  round: number;
+  leaves: number;
+  players: number;
+  avg_seconds: number | null;
+}
+
+export interface ShareStats {
+  shares: number;
+  invites: number;
+  opens: number;
+  new_visitors: number;
+  played: number;
+  finished: number;
+  signed_up: number;
+  top: { username: string | null; sharer_anon: string; shares: number; opens: number; new_visitors: number }[];
+}
+
 /** One row of admin_engagement(): events per day and name. */
 export interface EngagementRow {
   d: string;
@@ -83,12 +119,16 @@ export interface EngagementRow {
 
 export interface LoggedEvent {
   anon_id: string;
+  /** When it happened in the browser (ISO). The server also records when it arrived. */
+  client_at: string;
   name: string;
   props: Record<string, string | number | boolean | null>;
   path: string;
 }
 
 export interface LoggedError {
+  anon_id: string;
+  client_at: string;
   message: string;
   stack: string | null;
   path: string;
@@ -144,10 +184,19 @@ export interface Backend {
   /** Fire-and-forget; works signed out too. */
   logEvents(events: LoggedEvent[]): Promise<void>;
   logError(e: LoggedError): Promise<void>;
+  /** After sign-in: link this browser's earlier anonymous events to the account. */
+  claimEvents(anonId: string): Promise<void>;
 
   isAdmin(): Promise<boolean>;
   adminOverview(): Promise<AdminOverview | null>;
   adminEngagement(days: number): Promise<EngagementRow[]>;
+  adminRecentEvents(limit: number): Promise<RecentEvent[]>;
+  /** Daily-puzzle drop-off: visited → opened → rounds 1-5 → shared (player-days). */
+  adminFunnel(days: number): Promise<FunnelStep[]>;
+  /** Mid-puzzle exits by round. */
+  adminLeaves(days: number): Promise<LeaveRow[]>;
+  /** Share and invite links: opens and what those visitors did. */
+  adminShares(days: number): Promise<ShareStats | null>;
   adminReports(): Promise<AdminReport[]>;
   setReportResolved(id: number, resolved: boolean): Promise<void>;
   adminErrors(): Promise<AdminError[]>;

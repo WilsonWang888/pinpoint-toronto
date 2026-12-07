@@ -3,10 +3,18 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { backendConfigured, backendMode, getBackend, isAdmin, useSession } from "@/lib/backend";
-import type { AdminError, AdminOverview, AdminReport, EngagementRow } from "@/lib/backend/types";
+import type { AdminError, AdminOverview, AdminReport, EngagementRow, FunnelStep, LeaveRow, RecentEvent, ShareStats } from "@/lib/backend/types";
 import { placeById } from "@/data/places";
 
-type Tab = "overview" | "reports" | "errors";
+type Tab = "overview" | "drop-off" | "sharing" | "events" | "reports" | "errors";
+const TABS: [Tab, string][] = [
+  ["overview", "Overview"],
+  ["drop-off", "Drop-off"],
+  ["sharing", "Share links"],
+  ["events", "Events"],
+  ["reports", "Reports"],
+  ["errors", "Errors"],
+];
 
 /** /admin: engagement numbers, problem reports and client errors. Admins only (profiles.is_admin). */
 export default function Admin() {
@@ -34,13 +42,16 @@ export default function Admin() {
       <>
         {backendMode === "demo" && <p className="demo-banner">Demo mode: every signed-in demo account is an admin, and the data is from this browser.</p>}
         <div className="chips" role="tablist" aria-label="Admin sections">
-          {(["overview", "reports", "errors"] as Tab[]).map((t) => (
+          {TABS.map(([t, label]) => (
             <button key={t} role="tab" aria-selected={tab === t} className={`chip ${tab === t ? "chip--on" : ""}`} onClick={() => setTab(t)}>
-              {t[0].toUpperCase() + t.slice(1)}
+              {label}
             </button>
           ))}
         </div>
         {tab === "overview" && <Overview />}
+        {tab === "drop-off" && <DropOff />}
+        {tab === "sharing" && <Sharing />}
+        {tab === "events" && <Events />}
         {tab === "reports" && <Reports />}
         {tab === "errors" && <Errors />}
       </>
@@ -253,6 +264,220 @@ function Errors() {
           </li>
         ))}
       </ul>
+    </>
+  );
+}
+
+function DaysPicker({ days, setDays }: { days: number; setDays: (d: number) => void }) {
+  return (
+    <label className="muted">
+      <span className="sr-only">Days to show</span>
+      <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+        <option value={1}>Today</option>
+        <option value={7}>7 days</option>
+        <option value={14}>14 days</option>
+        <option value={30}>30 days</option>
+        <option value={90}>90 days</option>
+      </select>
+    </label>
+  );
+}
+
+/** Daily-puzzle funnel and where people leave mid-puzzle. */
+function DropOff() {
+  const [days, setDays] = useState(14);
+  const [steps, setSteps] = useState<FunnelStep[] | null>(null);
+  const [leaves, setLeaves] = useState<LeaveRow[] | null>(null);
+  useEffect(() => {
+    const b = getBackend();
+    if (!b) return;
+    b.adminFunnel(days).then(setSteps);
+    b.adminLeaves(days).then(setLeaves);
+  }, [days]);
+  const top = steps?.[0]?.players ?? 0;
+  const max = Math.max(1, ...(steps ?? []).map((s) => s.players));
+  return (
+    <>
+      <div className="row-between">
+        <h2 className="section-title">Daily puzzle funnel</h2>
+        <DaysPicker days={days} setDays={setDays} />
+      </div>
+      <p className="muted">
+        Each player counts once per day (signed-in account, otherwise browser). Archive games are left out.
+      </p>
+      {!steps ? (
+        <p className="muted">Loading…</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th scope="col">Step</th>
+                <th scope="col">Players</th>
+                <th scope="col">Of visitors</th>
+                <th scope="col">Lost from previous</th>
+              </tr>
+            </thead>
+            <tbody>
+              {steps.map((s, i) => {
+                const prev = i > 0 ? steps[i - 1].players : null;
+                const lost = prev !== null && i < steps.length - 1 ? prev - s.players : null;
+                return (
+                  <tr key={s.step}>
+                    <th scope="row">{s.label}</th>
+                    <td>
+                      <span className="bar" style={{ width: `${(s.players / max) * 60}px` }} aria-hidden />
+                      {s.players}
+                    </td>
+                    <td>{pct(s.players, top)}</td>
+                    <td>{lost !== null && prev ? `${Math.max(0, lost)} (${pct(Math.max(0, lost), prev)})` : "–"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <h2 className="section-title">Where people leave mid-puzzle</h2>
+      <p className="muted">The round on screen when a player closed the tab, switched away or went to another page (once per round).</p>
+      {!leaves ? (
+        <p className="muted">Loading…</p>
+      ) : leaves.length === 0 ? (
+        <p className="muted">No mid-puzzle exits recorded.</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th scope="col">Round</th>
+                <th scope="col">Exits</th>
+                <th scope="col">Players</th>
+                <th scope="col">Avg time on round</th>
+              </tr>
+            </thead>
+            <tbody>
+              {leaves.map((l) => (
+                <tr key={l.round}>
+                  <th scope="row">Round {l.round}</th>
+                  <td>{l.leaves}</td>
+                  <td>{l.players}</td>
+                  <td>{l.avg_seconds === null ? "–" : `${l.avg_seconds}s`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Opens of shared results and invite links, and what those visitors did next. */
+function Sharing() {
+  const [days, setDays] = useState(14);
+  const [stats, setStats] = useState<ShareStats | null | undefined>(undefined);
+  useEffect(() => {
+    getBackend()?.adminShares(days).then(setStats);
+  }, [days]);
+  return (
+    <>
+      <div className="row-between">
+        <h2 className="section-title">Share links</h2>
+        <DaysPicker days={days} setDays={setDays} />
+      </div>
+      {stats === undefined ? (
+        <p className="muted">Loading…</p>
+      ) : !stats ? (
+        <p className="muted">Couldn&apos;t load share stats (has 0005_event_details.sql been run?).</p>
+      ) : (
+        <>
+          <div className="admin-stats">
+            <Stat label="Results shared" value={stats.shares} />
+            <Stat label="Invite links copied" value={stats.invites} />
+            <Stat label="Link opens (by others)" value={stats.opens} />
+            <Stat label="First-time visitors" value={stats.new_visitors} />
+            <Stat label="Then played" value={stats.played} sub={pct(stats.played, stats.opens) + " of opens"} />
+            <Stat label="Then finished" value={stats.finished} />
+            <Stat label="Then signed up" value={stats.signed_up} />
+          </div>
+          <h2 className="section-title">Top sharers</h2>
+          {stats.top.length === 0 ? (
+            <p className="muted">No shares yet.</p>
+          ) : (
+            <div className="table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Sharer</th>
+                    <th scope="col">Links</th>
+                    <th scope="col">Opens</th>
+                    <th scope="col">New visitors</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stats.top.map((t) => (
+                    <tr key={t.sharer_anon}>
+                      <th scope="row">{t.username ? `@${t.username}` : <span className="muted">guest {t.sharer_anon.slice(0, 6)}</span>}</th>
+                      <td>{t.shares}</td>
+                      <td>{t.opens}</td>
+                      <td>{t.new_visitors}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+/** The latest raw events with their times and who logged them. */
+function Events() {
+  const [rows, setRows] = useState<RecentEvent[] | null>(null);
+  const [filter, setFilter] = useState("");
+  const load = useCallback(() => getBackend()?.adminRecentEvents(200).then(setRows), []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const shown = (rows ?? []).filter((r) => !filter || r.name.includes(filter) || (r.username ?? r.anon_id).includes(filter));
+  return (
+    <>
+      <div className="row-between">
+        <h2 className="section-title">Latest events</h2>
+        <button className="btn btn--ghost btn--small" onClick={() => void load()}>Refresh</button>
+      </div>
+      <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter by event or user" aria-label="Filter events" />
+      {!rows ? (
+        <p className="muted">Loading…</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="admin-table admin-events">
+            <thead>
+              <tr>
+                <th scope="col">Time (browser)</th>
+                <th scope="col">User</th>
+                <th scope="col">Event</th>
+                <th scope="col">Details</th>
+                <th scope="col">Page</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r, i) => (
+                <tr key={`${r.created_at}-${i}`}>
+                  <th scope="row" title={`Received ${fmtTime(r.created_at)}`}>{fmtTime(r.client_at ?? r.created_at)}</th>
+                  <td>{r.username ? `@${r.username}` : <span className="muted" title={r.user_id ?? r.anon_id}>{r.user_id ? "account" : "guest"} {(r.user_id ?? r.anon_id).slice(0, 6)}</span>}</td>
+                  <td><code>{r.name}</code></td>
+                  <td className="admin-props">{Object.entries(r.props).map(([k, v]) => `${k}: ${v}`).join(", ")}</td>
+                  <td>{r.path}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </>
   );
 }

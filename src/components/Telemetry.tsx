@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { track } from "@/lib/analytics";
+import { captureReferral, track } from "@/lib/analytics";
 import { installErrorHandlers } from "@/lib/errors";
 
 /** Page views and global error handlers. Mounted once in the root layout. */
@@ -18,6 +18,7 @@ export default function Telemetry() {
     const props: Record<string, string | boolean | null> = {};
     if (first.current) {
       first.current = false;
+      captureReferral();
       // Where visitors come from (domain only) and whether they use the installed app.
       try {
         props.ref = document.referrer ? new URL(document.referrer).hostname : null;
