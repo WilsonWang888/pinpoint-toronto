@@ -14,6 +14,9 @@ export default function Clue({ place, prompt }: { place: Place; prompt: string }
         <button className="clue-photo-btn" onClick={() => setOpen(true)} aria-label="Enlarge photo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={img.src} alt="Photo clue" className="clue-photo" />
+          <span className="clue-zoom" aria-hidden>
+            ⤢ Enlarge
+          </span>
         </button>
       ) : (
         <div className="clue-photo clue-photo--placeholder" aria-hidden>

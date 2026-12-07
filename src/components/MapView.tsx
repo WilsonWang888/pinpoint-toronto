@@ -93,7 +93,7 @@ class MapErrorBoundary extends Component<{ children: ReactNode; className?: stri
     if (!this.state.failed) return <div key={this.state.attempt} style={{ display: "contents" }}>{this.props.children}</div>;
     return (
       <div className={`${this.props.className ?? "map"} map--loading map--failed`} role="alert">
-        <p>The map couldn&apos;t load. Your browser may have WebGL turned off, or you may be offline.</p>
+        <p>There was an error loading the map.</p>
         <button className="btn btn--ghost btn--small" onClick={() => this.setState((s) => ({ failed: false, attempt: s.attempt + 1 }))}>
           Try again
         </button>
@@ -173,6 +173,9 @@ function MapInner({ markers = [], lines = [], shapes = [], fitTo, onPick, showLa
       canvas.removeEventListener("keydown", onKey);
       m.remove();
       mapRef.current = null;
+      // Next.js keeps a page alive (hidden) after you navigate away and re-runs this
+      // effect when you come back, so state survives. The next map starts unloaded.
+      setReady(false);
     };
     // Base map is created once per theme; overlays update below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -207,8 +210,10 @@ function MapInner({ markers = [], lines = [], shapes = [], fitTo, onPick, showLa
   // Lines and shapes.
   useEffect(() => {
     const m = mapRef.current;
-    if (!m || !ready) return;
-    (m.getSource(LINES) as GeoJSONSource).setData({
+    const lineSource = m?.getSource(LINES) as GeoJSONSource | undefined;
+    const shapeSource = m?.getSource(SHAPES) as GeoJSONSource | undefined;
+    if (!ready || !lineSource || !shapeSource) return;
+    lineSource.setData({
       type: "FeatureCollection",
       features: lines.map(([a, b]) => ({
         type: "Feature",
@@ -216,7 +221,7 @@ function MapInner({ markers = [], lines = [], shapes = [], fitTo, onPick, showLa
         geometry: { type: "LineString", coordinates: [[a.lng, a.lat], [b.lng, b.lat]] },
       })),
     });
-    (m.getSource(SHAPES) as GeoJSONSource).setData({
+    shapeSource.setData({
       type: "FeatureCollection",
       features: shapes.map((poly) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: poly } })),
     });

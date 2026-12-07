@@ -85,7 +85,14 @@ export default function RoundView({ place, left, right, result, onSubmit, onNext
       {!result ? (
         <div className="action-bar">
           <span className="muted" aria-live="polite">
-            {guess ? "Adjust or lock it in" : "Tap the map to place your guess"}
+            {guess ? (
+              "Adjust or lock it in"
+            ) : (
+              <>
+                <span className="hint-touch">Tap</span>
+                <span className="hint-mouse">Click</span> the map to place your guess
+              </>
+            )}
             <span className="sr-only">
               {guess ? ` ${keyboardHint} Press Submit guess to lock it in.` : " or focus the map, move with the arrow keys and press Enter."}
             </span>
