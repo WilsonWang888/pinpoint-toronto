@@ -59,7 +59,6 @@ export default function Privacy() {
             </>
           )}
         </p>
-        <Link href="/" className="link">Home</Link>
       </article>
     </main>
   );

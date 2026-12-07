@@ -3,7 +3,7 @@
 import { DEV_TOOLS, rerollDev, setDevEnabled, useDev } from "@/lib/dev";
 import { useToday } from "@/lib/useToday";
 
-/** Temporary developer switch, fixed to the top-right corner. */
+/** Temporary developer switch, shown in the header in `npm run dev`. */
 export default function DevToggle() {
   const dev = useDev();
   const today = useToday();

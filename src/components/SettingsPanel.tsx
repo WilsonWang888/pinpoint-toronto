@@ -105,7 +105,6 @@ export default function SettingsPanel() {
         <Link href="/terms">Terms</Link>
         {CONTACT_EMAIL && <a href={`mailto:${CONTACT_EMAIL}`}>Contact</a>}
       </div>
-      <Link href="/" className="link">Home</Link>
       {tutorial && <HowToPlay onClose={() => setTutorial(false)} />}
       {report && <ReportDialog onClose={() => setReport(false)} />}
     </section>

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BADGES, earnedBadges } from "@/lib/badges";
 import { backendConfigured, updateProfile } from "@/lib/backend";
@@ -44,7 +43,7 @@ export default function Profile() {
         <div><strong>{currentStreak(state, today)}</strong><small>streak (best {longestStreak(state)})</small></div>
       </div>
 
-      <h2 className="section-title">Badges</h2>
+      <h2 className="section-title" id="badges">Badges</h2>
       <p className="muted">Tap an earned badge to feature it next to your name.</p>
       <ul className="badges">
         {BADGES.map((b) => {
@@ -81,7 +80,6 @@ export default function Profile() {
           </ol>
         </>
       )}
-      <Link href="/" className="link">Home</Link>
     </section>
   );
 }

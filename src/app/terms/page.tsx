@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 export const metadata: Metadata = { title: "Terms · Pinpoint Toronto" };
 
@@ -17,7 +16,6 @@ export default function Terms() {
           <li>Photos belong to their photographers and are used under their licences (see Credits). Map data © OpenStreetMap contributors.</li>
           <li>We may change or stop the game at any time.</li>
         </ul>
-        <Link href="/" className="link">Home</Link>
       </article>
     </main>
   );

@@ -33,7 +33,6 @@ export default function ResetPassword() {
           <Link href="/friends" className="link">Ask for a new one</Link>
         </>
       )}
-      <Link href="/" className="link">Home</Link>
     </section>
   );
 }

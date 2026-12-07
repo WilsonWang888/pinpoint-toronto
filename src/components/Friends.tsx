@@ -39,7 +39,6 @@ export default function Friends() {
       <section className="panel">
         <h1 className="page-title">Friends</h1>
         <p className="muted">Accounts are turned off on this copy of the game.</p>
-        <Link href="/" className="link">Home</Link>
       </section>
     );
   }
@@ -65,7 +64,6 @@ export default function Friends() {
           <SignInForm initialMode={invite ? "signup" : "signin"} />
         </>
       )}
-      <Link href="/" className="link">Home</Link>
     </section>
   );
 }

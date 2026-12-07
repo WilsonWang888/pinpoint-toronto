@@ -117,7 +117,6 @@ export default function Results({ puzzle, results, isRecord, newBadges, isToday,
         <Link href="/archive" className="link">Archive</Link>
         <Link href="/practice" className="link">Practice</Link>
         <Link href="/friends" className="link">Friends</Link>
-        <Link href="/" className="link">Home</Link>
       </nav>
     </section>
   );

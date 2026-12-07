@@ -61,7 +61,6 @@ export default function Admin() {
     <section className="panel panel--wide admin">
       <h1 className="page-title">Admin</h1>
       {body}
-      <Link href="/" className="link">Home</Link>
     </section>
   );
 }

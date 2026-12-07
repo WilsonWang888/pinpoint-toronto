@@ -63,7 +63,6 @@ export default function Archive() {
           );
         })}
       </ol>
-      <Link href="/" className="link">Home</Link>
     </section>
   );
 }

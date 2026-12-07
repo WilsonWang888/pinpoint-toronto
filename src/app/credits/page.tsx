@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { CATEGORY_LABELS } from "@/lib/config";
 import { PLACES } from "@/data/places";
 
@@ -52,7 +51,6 @@ export default function Credits() {
           Inspired by <a href="https://pinpointsf.com/">Pinpoint SF</a>. Pinpoint Toronto is an independent fan
           project and isn&apos;t affiliated with it.
         </p>
-        <Link href="/" className="link">Home</Link>
       </article>
     </main>
   );

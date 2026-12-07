@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { CATEGORY_LABELS, ROUND_ORDER } from "@/lib/config";
 import { scoreGuess } from "@/lib/scoring";
@@ -150,7 +149,6 @@ export default function Practice() {
           Retry {missed.length} missed
         </button>
       )}
-      <Link href="/" className="link">Home</Link>
     </section>
   );
 }

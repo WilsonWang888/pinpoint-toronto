@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CATEGORY_LABELS, ROUND_ORDER } from "@/lib/config";
 import type { Category, Place } from "@/lib/types";
@@ -37,7 +36,6 @@ export default function Explore() {
   return (
     <div className="explore">
       <header className="explore-bar">
-        <Link href="/" className="link">← Home</Link>
         <div className="chips chips--scroll">
           {ROUND_ORDER.map((c) => (
             <button key={c} className={`chip chip--${c} ${cats.includes(c) ? "chip--on" : ""}`} aria-pressed={cats.includes(c)} onClick={() => toggle(c)}>
