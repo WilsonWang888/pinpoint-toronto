@@ -40,6 +40,8 @@
 - [ ] **Pre-launch cleanup**: remove dev toggle, demo accounts off, `ARCHIVE_SAMPLE_DAYS` to 0, set `LAUNCH_DATE_KEY`
 - [ ] **Content runway**: the schedule ends Jan 2 2027; ~25-40 well-known places per category is 1-2 months before repeats
 - [ ] **Location difficulty audit**: an in-depth review of every daily (tier 1) place to confirm it's the right difficulty: is it well known enough, is the clue fair, is the photo a giveaway or misleading, is the pin and outline accurate. Re-tier anything too obscure or too easy, and decide whether some deep cuts (or one hard round a day) belong in dailies
+- [ ] **Vet the uptown restaurants**: 21 eats outside downtown were added Dec 7 as practice/explore only (tier 2); check each is open, the pin is right and it's well known enough, then promote the good ones to dailies
+- [ ] **Fine-tune the points algorithm**: today every round is 100·e^(−d/1200 m), with full points inside a neighbourhood or park outline. Try a decay per category (tight for eats and landmarks, looser for neighbourhoods and parks), a small full-points radius for buildings, and checking the curve against real guess distances once people are playing. Settle it before launch so scores and streaks stay comparable
 - [x] **Account deletion and data export**: Settings → Your data
 - [x] **Error logging**: error boundaries + client errors on /admin (Sentry-ready)
 - [ ] **Monitoring**: Sentry account (optional), uptime check
