@@ -46,6 +46,7 @@
 - [x] **Error logging**: error boundaries + client errors on /admin (Sentry-ready)
 - [ ] **Monitoring**: Sentry account (optional), uptime check
 - [ ] **CI**: GitHub Actions running typecheck, lint and tests on push
+- [ ] **Security evaluation (in depth)**: review every Supabase RLS policy and security-definer function (can a user read or change someone else's profile, friends, scores, reports or events? can a non-admin reach admin data?); auth settings (rate limits, password rules, email enumeration, redirect URL allow-list, session length); check no secret keys ship to the browser and the service-role key is never used in the app; abuse limits on the events, client_errors and reports tables; escaping of user text (usernames, display names, reports); security headers (CSP, HSTS, frame-ancestors) on Vercel; `npm audit` and dependency updates; Vercel, Supabase, Cloudflare and GitHub accounts on 2FA. Fix what it finds before launch
 
 ## Phase 2: Polish
 - [ ] UI polish / overhaul (done: header, desktop round layout, Red Rocket light + Night Skyline dark palette, buttons instead of text links, home card over a map of Toronto)
