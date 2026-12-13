@@ -22,14 +22,22 @@ function median(xs: number[]): number | null {
 /**
  * The /admin Metrics numbers, computed the same way as the admin_metrics()
  * database function (supabase/migrations/0006_admin_metrics.sql). Used by the
- * demo backend. Days are Toronto days; archive games are left out of the daily
+ * demo backend (0007_visitor_counts.sql's visitor-key merging included). Days are Toronto days; archive games are left out of the daily
  * numbers; retention counts any puzzle started.
  */
 export function computeMetrics(events: MetricsEvent[], days: number, now = new Date()): AdminMetrics {
   const n = Math.min(Math.max(Math.round(days), 1), 90);
   const today = dateKeyFor(now);
   const from = addDays(today, -(n - 1));
-  const ev = events.map((e) => ({ ...e, d: dateKeyFor(e.at), archive: e.props.archive === true }));
+  // Browsers that shared a visitor key (props.vk, see /api/vk) count as one: the earliest-sorting id.
+  const byKey = new Map<string, Set<string>>();
+  for (const e of events) if (typeof e.props.vk === "string") byKey.set(e.props.vk, (byKey.get(e.props.vk) ?? new Set()).add(e.who));
+  const canon = new Map<string, string>();
+  for (const group of byKey.values()) {
+    const min = [...group].sort()[0];
+    for (const w of group) if (!canon.has(w) || min < canon.get(w)!) canon.set(w, min);
+  }
+  const ev = events.map((e) => ({ ...e, who: canon.get(e.who) ?? e.who, d: dateKeyFor(e.at), archive: e.props.archive === true }));
   const win = ev.filter((e) => e.d >= from && e.d <= today);
   const key = (e: { who: string; d: string }) => `${e.who}|${e.d}`;
 

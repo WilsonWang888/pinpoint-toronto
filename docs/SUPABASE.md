@@ -32,8 +32,9 @@ friends leaderboard and problem reports.
    one based on their email) and `supabase/migrations/0004_account_admin_logging.sql`
    (account deletion, admin role, usage stats, error logging) and
    `supabase/migrations/0005_event_details.sql` (event timestamps, linking
-   events to accounts) and `supabase/migrations/0006_admin_metrics.sql`
-   (the /admin Metrics tab). Run each file once, in order. Then make yourself an admin:
+   events to accounts), `supabase/migrations/0006_admin_metrics.sql`
+   (the /admin Metrics tab) and `supabase/migrations/0007_visitor_counts.sql`
+   (better visitor counts). Run each file once, in order. Then make yourself an admin:
 
    ```sql
    update public.profiles set is_admin = true where username = 'your_username';
@@ -100,6 +101,16 @@ played and finished, completion rate, average score, visitors, sign-ups
 rates, and a per-place difficulty table (average score, median and average
 miss distance) from daily rounds. Archive games are left out of the daily
 numbers.
+
+Visitor counts (`0007_visitor_counts.sql`): every admin number leaves out
+admin accounts and any browser that has ever been signed in as an admin, and
+counts browsers that shared a visitor key as one. The visitor key (`vk` in an
+event's props) comes from `/api/vk`: a daily-changing HMAC of the network
+address and user agent with the `VISITOR_SALT` secret (set it in Vercel;
+without it no key is added). Events are only logged on `NEXT_PUBLIC_SITE_URL`'s
+host (not vercel.app or preview addresses) and never from bots or automated
+browsers; each page view records the host and a browser label such as
+"Safari · iPhone".
 
 `npm run dev` with real Supabase keys doesn't send events or errors (so testing
 doesn't skew the numbers); set `NEXT_PUBLIC_ANALYTICS_DEV=1` to try it. To add

@@ -34,8 +34,17 @@ export const CATEGORY_COLORS: Record<Category, string> = {
 export const SITE_NAME = "Pinpoint Toronto";
 /** Public contact address shown on the site. Leave empty to hide. */
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "";
-/** Absolute site URL, used in share links and Open Graph tags. */
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+/**
+ * Absolute site URL, used in share links and Open Graph tags. On Vercel it
+ * falls back to the project's production domain (pinpointtoronto.ca).
+ */
+export const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000");
+/** Host name of SITE_URL. Usage stats are only logged there (not on vercel.app or preview addresses). */
+export const SITE_HOST = new URL(SITE_URL).hostname;
 
 /**
  * The archive also offers this many sample puzzles from before launch, so

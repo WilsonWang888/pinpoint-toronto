@@ -135,7 +135,8 @@ function Metrics() {
             <MetricStat label="Back within a week" value={fmtNum(m.returns.next_week.rate, "%")} sub={returnSub(m.returns.next_week)} />
           </div>
           <p className="muted">
-            Players are accounts, or browsers for signed-out players. &ldquo;Back next day&rdquo; is the share of players who started a
+            Players are accounts, or browsers for signed-out players; browsers on the same network and device count
+            once a day, and your own admin browsers are left out. &ldquo;Back next day&rdquo; is the share of players who started a
             puzzle on the following day, counting the {m.days} days before today; &ldquo;back within a week&rdquo; counts the {m.days}{" "}
             days ending a week ago, so everyone had a full week to return.
           </p>

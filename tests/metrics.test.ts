@@ -67,4 +67,20 @@ describe("admin metrics", () => {
     expect(m.places).toEqual([]);
     expect(m.daily).toHaveLength(90);
   });
+
+  it("counts browsers that shared a visitor key as one", () => {
+    const m = computeMetrics(
+      [
+        e("p1", 0, "page_view", { vk: "K1" }),
+        e("p2", 0, "page_view", { vk: "K1" }),
+        e("p3", 0, "puzzle_start", { vk: "K1" }),
+        e("o1", 0, "page_view", { vk: "K2" }),
+        e("x", 0, "page_view"),
+      ],
+      1,
+      NOW,
+    );
+    expect(m.totals.visitors).toBe(3);
+    expect(m.totals.players).toBe(1);
+  });
 });

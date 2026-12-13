@@ -32,10 +32,13 @@ export default function Privacy() {
         <p>
           To see which features get used, the game records events such as &ldquo;opened a page&rdquo;,
           &ldquo;finished a puzzle (score)&rdquo;, &ldquo;shared a result&rdquo; or &ldquo;signed up&rdquo;, with the time,
-          the page, the site you came from (domain only) and a random id stored in your browser. If you&apos;re signed
-          in, events are linked to your account, including ones from before you signed in on that browser. We
-          don&apos;t record IP addresses, names or emails with them, and we never sell or share them. Turn this off any
-          time in <Link href="/settings">Settings → Your data</Link>.
+          the page, the site you came from (domain only), the kind of browser and device (such as &ldquo;Safari ·
+          iPhone&rdquo;) and a random id stored in your browser. If you&apos;re signed in, events are linked to your
+          account, including ones from before you signed in on that browser. To avoid counting one person several
+          times (for example in private tabs), events also carry a code that changes every day, made on our server
+          from your network address and browser type mixed with a secret; it can&apos;t be turned back into your
+          address. We don&apos;t record IP addresses, names or emails with them, and we never sell or share them.
+          Turn this off any time in <Link href="/settings">Settings → Your data</Link>.
         </p>
         <h2>Error reports</h2>
         <p>

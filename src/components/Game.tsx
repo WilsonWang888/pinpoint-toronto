@@ -98,7 +98,7 @@ export default function Game() {
         completed_rounds: s.completed,
         seconds_on_round: roundStart.current ? Math.round((Date.now() - roundStart.current) / 1000) : null,
       });
-      flush();
+      flush(true);
     };
     const onHide = () => document.visibilityState === "hidden" && leave();
     document.addEventListener("visibilitychange", onHide);
