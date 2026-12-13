@@ -11,11 +11,11 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: SITE_NAME,
-  description: "A daily Toronto geography game. Five places, one map. Do you have the 6ixth sense?",
+  description: "A daily Toronto geography game. Do you have the 6ixth sense?",
   appleWebApp: { capable: true, title: "Pinpoint TO", statusBarStyle: "black-translucent" },
   openGraph: {
     title: SITE_NAME,
-    description: "A daily Toronto geography game. Five places, one map.",
+    description: "A daily Toronto geography game. Do you have the 6ixth sense?",
     type: "website",
     siteName: SITE_NAME,
   },
