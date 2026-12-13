@@ -13,6 +13,7 @@
 ## Milestone 3: Polish
 - [ ] **UI overhaul**: finish the overhaul (done so far: header, desktop round layout, Red Rocket light + Night Skyline dark palette, buttons instead of text links, home card over a map of Toronto)
 - [ ] **Mobile**: real-device testing on phones and a Lighthouse pass
+- [ ] **Polish share clipboard text**: tidy the text copied by the Share button (results summary, emoji grid, link) so it reads well when pasted into chats and social posts
 - [ ] **Pre-launch cleanup**: remove dev toggle, demo accounts off, `ARCHIVE_SAMPLE_DAYS` to 0, set `LAUNCH_DATE_KEY`. Last step before launch
 
 ## Milestone 4: Premium
@@ -21,13 +22,6 @@
 - [ ] Decide the offer: archive, unlimited practice, deeper stats, themes; keep the daily free
 - [ ] Server-side score validation
 - [ ] Terms for paid accounts, refunds; GST/HST once over the $30k small-supplier threshold
-
-## Not yet placed
-Left over from the old phases; decide where these go or drop them.
-- [ ] **Vet the uptown restaurants**: 21 eats outside downtown were added Dec 7 as practice/explore only (tier 2); check each is open, the pin is right and it's well known enough, then promote the good ones to dailies
-- [ ] Daily reminders: web push and/or opt-in email (CASL consent)
-- [ ] More content: inner suburbs, tier-2 neighbourhood outlines, photos for eats and intersections, closures check every few months
-- [ ] Launch push: r/toronto, BlogTO/Narcity, social accounts
 
 ## Ideas backlog
 - All-time friends leaderboard, global leaderboard (needs Milestone 4 score validation)
