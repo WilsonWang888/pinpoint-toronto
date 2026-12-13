@@ -51,7 +51,6 @@
 - [ ] UI polish / overhaul (done: header, desktop round layout, Red Rocket light + Night Skyline dark palette, buttons instead of text links, home card over a map of Toronto)
 - [x] Accessibility: keyboard play (arrows + Enter on the map), screen-reader labels and announcements, accessible dialogs, colour-blind-safe category colours, text contrast, reduced motion; axe scan clean
 - [ ] Real-device mobile testing and a Lighthouse pass
-- [ ] Self-host photo thumbnails instead of hotlinking Wikimedia; fallback if OpenFreeMap tiles are down
 
 ## Phase 3: Grow
 - [x] Engagement logging: first-party events in Supabase with browser + server timestamps and user ids (pre-sign-in events linked at sign-in), opt-out in Settings; summarized on /admin; privacy page updated
@@ -60,7 +59,6 @@
 - [ ] Retention view (come back next day / next week) and per-place difficulty table
 - [ ] Daily reminders: web push and/or opt-in email (CASL consent)
 - [x] Admin page: engagement, problem reports and errors with resolve buttons
-- [ ] Admin: edit places and schedule without code changes
 - [ ] More content: inner suburbs, tier-2 neighbourhood outlines, photos for eats and intersections, closures check every few months
 - [ ] Launch push: r/toronto, BlogTO/Narcity, social accounts
 
@@ -70,6 +68,12 @@
 - [ ] Decide the offer: archive, unlimited practice, deeper stats, themes; keep the daily free
 - [ ] Server-side score validation
 - [ ] Terms for paid accounts, refunds; GST/HST once over the $30k small-supplier threshold
+
+## Stretch goals
+Nice to have, not needed for launch or growth.
+- [ ] Self-host photo thumbnails instead of hotlinking Wikimedia
+- [ ] Fallback if OpenFreeMap tiles are down
+- [ ] Admin: edit places and schedule without code changes
 
 ## Ideas backlog
 - All-time friends leaderboard, global leaderboard (needs Phase 4 validation)
