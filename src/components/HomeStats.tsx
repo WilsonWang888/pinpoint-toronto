@@ -47,7 +47,7 @@ export default function HomeStats() {
         {today ? `Puzzle #${puzzleNumberFor(today)} · ${longDate(today)}` : " "}
         {badge && ` · ${badge.emoji} ${badge.name}`}
       </p>
-      <h1 className="hero-title">How well do you know the 6ix?</h1>
+      <h1 className="hero-title">Do you have the 6ixth sense?</h1>
       <p className="tagline">Five places. One map. A new puzzle every day at midnight.</p>
       <div className="home-actions">
         <Link href="/play" className="btn btn--big">
