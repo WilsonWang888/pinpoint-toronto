@@ -49,7 +49,7 @@ To do, in order:
 - [ ] **6. Security evaluation (in depth)**: review every Supabase RLS policy and security-definer function (can a user read or change someone else's profile, friends, scores, reports or events? can a non-admin reach admin data?); auth settings (rate limits, password rules, email enumeration, redirect URL allow-list, session length); check no secret keys ship to the browser and the service-role key is never used in the app; abuse limits on the events, client_errors and reports tables; escaping of user text (usernames, display names, reports); security headers (CSP, HSTS, frame-ancestors) on Vercel; `npm audit` and dependency updates; Vercel, Supabase, Cloudflare and GitHub accounts on 2FA. Do it once the code and auth settings above have settled, and fix what it finds before launch
 - [ ] **7. Monitoring**: Sentry account (optional), uptime check on the live domain
 - [ ] **8. Pre-launch cleanup**: remove dev toggle, demo accounts off, `ARCHIVE_SAMPLE_DAYS` to 0, set `LAUNCH_DATE_KEY`. Last step before launch
-- [ ] **9. Admin metrics page**: a metrics tab on /admin with the numbers that matter at a glance: daily players and plays, completion rate, average score, new sign-ups, shares and share-link opens, next-day and next-week return rate, and the hardest and easiest places by average score, each over the last 7 / 30 days
+- [ ] **9. Admin metrics page**: a metrics tab on /admin with the numbers that matter at a glance: daily players and plays, completion rate, average score, new sign-ups, shares and share-link opens, next-day and next-week return rate, and and a per-place difficulty table (average score and distance for every place played), each over the last 7 / 30 days
 
 ## Phase 2: Polish
 - [ ] UI polish / overhaul (done: header, desktop round layout, Red Rocket light + Night Skyline dark palette, buttons instead of text links, home card over a map of Toronto)
@@ -60,7 +60,6 @@ To do, in order:
 - [x] Engagement logging: first-party events in Supabase with browser + server timestamps and user ids (pre-sign-in events linked at sign-in), opt-out in Settings; summarized on /admin; privacy page updated
 - [x] Drop-off: daily puzzle funnel (visited → opened → rounds 1-5 → shared) and mid-puzzle exits by round, on /admin
 - [x] Share-link tracking: ?via= on shared results and invites; opens, first-time visitors, plays and sign-ups per link, top sharers
-- [ ] Retention view (come back next day / next week) and per-place difficulty table
 - [ ] Daily reminders: web push and/or opt-in email (CASL consent)
 - [x] Admin page: engagement, problem reports and errors with resolve buttons
 - [ ] More content: inner suburbs, tier-2 neighbourhood outlines, photos for eats and intersections, closures check every few months
