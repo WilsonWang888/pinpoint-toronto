@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { MAX_DAILY_SCORE } from "../config";
 import { puzzleNumberFor } from "../daily";
-import type { AccountExport, AdminError, AdminOverview, AdminReport, Backend, EngagementRow, FunnelStep, LeaveRow, Profile, RecentEvent, RemoteDay, Session, ShareStats } from "./types";
+import type { AccountExport, AdminError, AdminOverview, AdminReport, Backend, EngagementRow, FunnelStep, LeaveRow, Profile, RecentEvent, RemoteDay, Session, ShareStats, AdminMetrics } from "./types";
 import { friendlyAuthError, normalizeUsername, passwordProblem, usernameProblem } from "./validate";
 
 const PROFILE_COLUMNS = "id, display_name, friend_code, featured_badge, username";
@@ -248,6 +248,10 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
     async adminShares(days) {
       const { data, error } = await sb().rpc("admin_shares", { days });
       return error ? null : (data as ShareStats);
+    },
+    async adminMetrics(days) {
+      const { data, error } = await sb().rpc("admin_metrics", { days });
+      return error || !data ? null : (data as AdminMetrics);
     },
     async adminRecentEvents(limit) {
       const { data, error } = await sb().rpc("admin_recent_events", { max_rows: limit });

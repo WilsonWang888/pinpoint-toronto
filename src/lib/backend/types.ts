@@ -109,6 +109,59 @@ export interface ShareStats {
   top: { username: string | null; sharer_anon: string; shares: number; opens: number; new_visitors: number }[];
 }
 
+/** admin_metrics(): the /admin Metrics tab (see supabase/migrations/0006_admin_metrics.sql). */
+export interface MetricsTotals {
+  visitors: number;
+  players: number;
+  new_players: number;
+  plays: number;
+  completions: number;
+  /** % of daily puzzles started that were finished (null with no plays). */
+  completion_rate: number | null;
+  avg_score: number | null;
+  sign_ups: number;
+  shares: number;
+  share_opens: number;
+}
+
+export interface MetricsDay {
+  d: string;
+  visitors: number;
+  players: number;
+  completions: number;
+  avg_score: number | null;
+  sign_ups: number;
+  shares: number;
+  share_opens: number;
+}
+
+export interface ReturnRate {
+  /** Player-days in the cohort. */
+  players: number;
+  returned: number;
+  rate: number | null;
+}
+
+export interface PlaceDifficulty {
+  place: string;
+  category: string | null;
+  rounds: number;
+  avg_score: number;
+  median_m: number | null;
+  avg_m: number | null;
+}
+
+export interface AdminMetrics {
+  days: number;
+  from: string;
+  to: string;
+  totals: MetricsTotals;
+  daily: MetricsDay[];
+  returns: { next_day: ReturnRate; next_week: ReturnRate };
+  /** Hardest (lowest average score) first. */
+  places: PlaceDifficulty[];
+}
+
 /** One row of admin_engagement(): events per day and name. */
 export interface EngagementRow {
   d: string;
@@ -197,6 +250,8 @@ export interface Backend {
   adminLeaves(days: number): Promise<LeaveRow[]>;
   /** Share and invite links: opens and what those visitors did. */
   adminShares(days: number): Promise<ShareStats | null>;
+  /** Headline numbers, daily series, return rates and per-place difficulty for the last `days` days. */
+  adminMetrics(days: number): Promise<AdminMetrics | null>;
   adminReports(): Promise<AdminReport[]>;
   setReportResolved(id: number, resolved: boolean): Promise<void>;
   adminErrors(): Promise<AdminError[]>;

@@ -216,6 +216,9 @@ describe("demo accounts", () => {
 
     expect(await backend.adminLeaves(1)).toEqual([{ round: 4, leaves: 1, players: 1, avg_seconds: 30 }]);
 
+    const metrics = (await backend.adminMetrics(7))!;
+    expect(metrics.daily).toHaveLength(7);
+    expect(metrics.totals.players).toBeGreaterThanOrEqual(0);
     const shares = (await backend.adminShares(1))!;
     expect(shares).toMatchObject({ shares: 1, opens: 1, new_visitors: 1, played: 1, finished: 1, signed_up: 1 });
     expect(shares.top[0]).toMatchObject({ sharer_anon: "sharer-anon-1", shares: 1, opens: 1, new_visitors: 1 });

@@ -1,4 +1,5 @@
 import { addDays, dateKeyFor } from "../daily";
+import { computeMetrics } from "../metrics";
 import { hashString, mulberry32 } from "../random";
 import type { AdminError, AdminReport, Backend, FunnelStep, LeaveRow, LoggedError, LoggedEvent, Profile, RecentEvent, RemoteDay, Session, ShareStats } from "./types";
 import { looksLikeEmail, normalizeUsername, passwordProblem, usernameProblem } from "./validate";
@@ -416,6 +417,13 @@ export function demoBackend(): Backend {
         signed_up: conv("sign_up"),
         top: [...top.values()].map((t) => ({ username: t.username, sharer_anon: t.sharer_anon, shares: t.shares, opens: t.opens, new_visitors: t.new_visitors })).sort((a, b) => b.opens - a.opens || b.shares - a.shares).slice(0, 20),
       };
+    },
+    async adminMetrics(days) {
+      const db = load();
+      return computeMetrics(
+        (db.events ?? []).map((e) => ({ who: e.userId ?? e.anon_id, at: new Date(e.at), name: e.name, props: e.props })),
+        days,
+      );
     },
     async adminRecentEvents(limit) {
       const db = load();

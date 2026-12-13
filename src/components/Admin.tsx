@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { backendConfigured, backendMode, getBackend, isAdmin, useSession } from "@/lib/backend";
-import type { AdminError, AdminOverview, AdminReport, EngagementRow, FunnelStep, LeaveRow, RecentEvent, ShareStats } from "@/lib/backend/types";
+import type { AdminError, AdminMetrics, AdminOverview, AdminReport, EngagementRow, FunnelStep, LeaveRow, RecentEvent, ReturnRate, ShareStats } from "@/lib/backend/types";
+import { CATEGORY_LABELS } from "@/lib/config";
+import type { Category } from "@/lib/types";
 import { placeById } from "@/data/places";
 
-type Tab = "overview" | "drop-off" | "sharing" | "events" | "reports" | "errors";
+type Tab = "metrics" | "overview" | "drop-off" | "sharing" | "events" | "reports" | "errors";
 const TABS: [Tab, string][] = [
+  ["metrics", "Metrics"],
   ["overview", "Overview"],
   ["drop-off", "Drop-off"],
   ["sharing", "Share links"],
@@ -20,7 +23,7 @@ const TABS: [Tab, string][] = [
 export default function Admin() {
   const session = useSession();
   const [allowed, setAllowed] = useState<boolean | null>(null);
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>("metrics");
 
   useEffect(() => {
     if (!session) return;
@@ -49,6 +52,7 @@ export default function Admin() {
             </button>
           ))}
         </div>
+        {tab === "metrics" && <Metrics />}
         {tab === "overview" && <Overview />}
         {tab === "drop-off" && <DropOff />}
         {tab === "sharing" && <Sharing />}
@@ -69,6 +73,166 @@ export default function Admin() {
 const fmtTime = (iso: string) =>
   iso ? new Date(iso).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" }) : "";
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "–");
+
+const fmtNum = (n: number | null | undefined, suffix = "") => (n === null || n === undefined ? "–" : `${n.toLocaleString("en-CA")}${suffix}`);
+const fmtDist = (m: number | null) => (m === null ? "–" : m < 1000 ? `${m} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`);
+const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" });
+const returnSub = (r: ReturnRate) => (r.players ? `${r.returned} of ${r.players}` : "not enough data yet");
+
+/** Headline numbers, a daily table, return rates and per-place difficulty (admin_metrics). */
+function Metrics() {
+  const [days, setDays] = useState(7);
+  const [loaded, setLoaded] = useState<{ days: number; m: AdminMetrics | null } | null>(null);
+  const [easiestFirst, setEasiestFirst] = useState(false);
+  const [showAllPlaces, setShowAllPlaces] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    getBackend()
+      ?.adminMetrics(days)
+      .then((m) => live && setLoaded({ days, m }));
+    return () => {
+      live = false;
+    };
+  }, [days]);
+  // undefined while the selected period loads
+  const m = loaded && loaded.days === days ? loaded.m : undefined;
+
+  const t = m?.totals;
+  const maxPlayers = Math.max(1, ...(m?.daily ?? []).map((d) => d.players));
+  const places = m ? (easiestFirst ? [...m.places].reverse() : m.places) : [];
+  const shownPlaces = showAllPlaces ? places : places.slice(0, 15);
+
+  return (
+    <>
+      <div className="row-between">
+        <h2 className="section-title">
+          {m ? `${fmtDay(m.from)} – ${fmtDay(m.to)}` : "Metrics"}
+        </h2>
+        <label className="muted">
+          <span className="sr-only">Period</span>
+          <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+            <option value={7}>Last 7 days</option>
+            <option value={30}>Last 30 days</option>
+          </select>
+        </label>
+      </div>
+
+      {m === undefined ? (
+        <p className="muted">Loading…</p>
+      ) : m === null || !t ? (
+        <p className="muted">Couldn&apos;t load metrics. If this is the live site, run supabase/migrations/0006_admin_metrics.sql in Supabase (see docs/SUPABASE.md).</p>
+      ) : (
+        <>
+          <div className="stat-grid admin-stats">
+            <MetricStat label="Players" value={fmtNum(t.players)} sub={`${fmtNum(t.new_players)} new · ${fmtNum(t.visitors)} visitors`} />
+            <MetricStat label="Daily puzzles played" value={fmtNum(t.plays)} sub={`${fmtNum(t.completions)} finished`} />
+            <MetricStat label="Completion rate" value={fmtNum(t.completion_rate, "%")} />
+            <MetricStat label="Average score" value={fmtNum(t.avg_score)} sub="out of 500" />
+            <MetricStat label="New sign-ups" value={fmtNum(t.sign_ups)} />
+            <MetricStat label="Shares" value={fmtNum(t.shares)} sub={`${fmtNum(t.share_opens)} link opens`} />
+            <MetricStat label="Back next day" value={fmtNum(m.returns.next_day.rate, "%")} sub={returnSub(m.returns.next_day)} />
+            <MetricStat label="Back within a week" value={fmtNum(m.returns.next_week.rate, "%")} sub={returnSub(m.returns.next_week)} />
+          </div>
+          <p className="muted">
+            Players are accounts, or browsers for signed-out players. &ldquo;Back next day&rdquo; is the share of players who started a
+            puzzle on the following day, counting the {m.days} days before today; &ldquo;back within a week&rdquo; counts the {m.days}{" "}
+            days ending a week ago, so everyone had a full week to return.
+          </p>
+
+          <h2 className="section-title">By day</h2>
+          <div className="table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">Day</th>
+                  <th scope="col">Players</th>
+                  <th scope="col">Finished</th>
+                  <th scope="col">Avg score</th>
+                  <th scope="col">Visitors</th>
+                  <th scope="col">Sign-ups</th>
+                  <th scope="col">Shares</th>
+                  <th scope="col">Link opens</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...m.daily].reverse().map((d) => (
+                  <tr key={d.d}>
+                    <th scope="row">{fmtDay(d.d)}</th>
+                    <td>
+                      <span className="bar" style={{ width: `${(d.players / maxPlayers) * 60}px` }} aria-hidden />
+                      {d.players}
+                    </td>
+                    <td>{d.completions}</td>
+                    <td>{fmtNum(d.avg_score)}</td>
+                    <td>{d.visitors}</td>
+                    <td>{d.sign_ups}</td>
+                    <td>{d.shares}</td>
+                    <td>{d.share_opens}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="row-between">
+            <h2 className="section-title">Place difficulty</h2>
+            {m.places.length > 1 && (
+              <button className="btn btn--ghost btn--small" onClick={() => setEasiestFirst((v) => !v)}>
+                {easiestFirst ? "Show hardest first" : "Show easiest first"}
+              </button>
+            )}
+          </div>
+          {m.places.length === 0 ? (
+            <p className="muted">No daily rounds played in this period yet.</p>
+          ) : (
+            <>
+              <div className="table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Place</th>
+                      <th scope="col">Category</th>
+                      <th scope="col">Rounds</th>
+                      <th scope="col">Avg score</th>
+                      <th scope="col" title="Half of guesses were closer than this">Median miss</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shownPlaces.map((p) => (
+                      <tr key={p.place}>
+                        <th scope="row">{placeById(p.place)?.name ?? p.place}</th>
+                        <td>{p.category ? CATEGORY_LABELS[p.category as Category] ?? p.category : "–"}</td>
+                        <td>{p.rounds}</td>
+                        <td>{p.avg_score}</td>
+                        <td>{fmtDist(p.median_m)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {places.length > 15 && (
+                <button className="btn btn--quiet btn--small" onClick={() => setShowAllPlaces((v) => !v)}>
+                  {showAllPlaces ? "Show fewer" : `Show all ${places.length} places`}
+                </button>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function MetricStat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="stat">
+      <b>{value}</b>
+      <span>{label}</span>
+      {sub && <small className="muted">{sub}</small>}
+    </div>
+  );
+}
 
 function Overview() {
   const [overview, setOverview] = useState<AdminOverview | null>(null);

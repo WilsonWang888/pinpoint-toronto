@@ -32,7 +32,8 @@ friends leaderboard and problem reports.
    one based on their email) and `supabase/migrations/0004_account_admin_logging.sql`
    (account deletion, admin role, usage stats, error logging) and
    `supabase/migrations/0005_event_details.sql` (event timestamps, linking
-   events to accounts). Run each file once, in order. Then make yourself an admin:
+   events to accounts) and `supabase/migrations/0006_admin_metrics.sql`
+   (the /admin Metrics tab). Run each file once, in order. Then make yourself an admin:
 
    ```sql
    update public.profiles set is_admin = true where username = 'your_username';
@@ -91,6 +92,14 @@ signals don't change it). Every event has the browser time (`client_at`), the
 server time (`created_at`), the browser's random `anon_id` and, when signed in,
 `user_id`; signing in links that browser's earlier events to the account
 (`0005_event_details.sql`). /admin → Events lists the latest raw events.
+
+/admin → Metrics (`0006_admin_metrics.sql`, `admin_metrics(days)`) shows the
+last 7 or 30 days at a glance: players (new and returning), daily puzzles
+played and finished, completion rate, average score, visitors, sign-ups
+(new accounts), shares and share-link opens, next-day and within-a-week return
+rates, and a per-place difficulty table (average score, median and average
+miss distance) from daily rounds. Archive games are left out of the daily
+numbers.
 
 `npm run dev` with real Supabase keys doesn't send events or errors (so testing
 doesn't skew the numbers); set `NEXT_PUBLIC_ANALYTICS_DEV=1` to try it. To add
